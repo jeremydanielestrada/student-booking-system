@@ -54,7 +54,8 @@ async function cancelAppointment(appointmentId: string): Promise<void> {
 }
 
 onMounted(() => {
-  void Promise.all([profileStore.fetchMine(), appointmentStore.fetchMine()])
+  if (!profileStore.profile) void profileStore.fetchMine()
+  void appointmentStore.fetchMine()
 })
 </script>
 

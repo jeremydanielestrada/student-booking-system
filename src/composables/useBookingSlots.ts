@@ -29,7 +29,7 @@ export function useBookingSlots() {
     loading.value = true
 
     try {
-      await profileStore.fetchMine()
+      if (!profileStore.profile) await profileStore.fetchMine()
       if (profileStore.error) {
         error.value = profileStore.error
         return

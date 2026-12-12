@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 export interface AuthCredentials {
+  fullName?: string
   email: string
   password: string
 }
@@ -25,13 +26,49 @@ withDefaults(
 
 const emit = defineEmits<{
   submit: [credentials: AuthCredentials]
+  clearError: []
 }>()
 
 const email = ref('')
+const fullName = ref('')
 const password = ref('')
+const confirmPassword = ref('')
+const validationError = ref<string | null>(null)
+
+watch([fullName, email, password, confirmPassword], () => {
+  validationError.value = null
+  emit('clearError')
+})
 
 function submitForm(): void {
-  emit('submit', { email: email.value, password: password.value })
+  validationError.value = null
+
+  if (mode === 'signup' && !fullName.value.trim()) {
+    validationError.value = 'Enter your full name.'
+    return
+  }
+
+  const normalizedEmail = email.value.trim()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    validationError.value = 'Enter a valid email address.'
+    return
+  }
+
+  if (!password.value) {
+    validationError.value = 'Enter your password.'
+    return
+  }
+
+  if (mode === 'signup' && password.value !== confirmPassword.value) {
+    validationError.value = 'The passwords do not match.'
+    return
+  }
+
+  emit('submit', {
+    ...(mode === 'signup' ? { fullName: fullName.value.trim() } : {}),
+    email: normalizedEmail,
+    password: password.value,
+  })
 }
 </script>
 
@@ -50,7 +87,20 @@ function submitForm(): void {
       </CardDescription>
     </CardHeader>
     <CardContent>
-      <form class="space-y-5" @submit.prevent="submitForm">
+      <form class="space-y-5" novalidate @submit.prevent="submitForm">
+        <div v-if="mode === 'signup'" class="space-y-2">
+          <Label for="full-name">Full name</Label>
+          <Input
+            id="full-name"
+            v-model="fullName"
+            autocomplete="name"
+            placeholder="Your full name"
+            required
+            :disabled="loading"
+            class="transition-smooth"
+          />
+        </div>
+
         <div class="space-y-2">
           <Label for="email">Email address</Label>
           <Input
@@ -81,7 +131,24 @@ function submitForm(): void {
           />
         </div>
 
-        <p v-if="errorMessage" role="alert" class="text-sm text-destructive">
+        <div v-if="mode === 'signup'" class="space-y-2">
+          <Label for="confirm-password">Confirm password</Label>
+          <Input
+            id="confirm-password"
+            v-model="confirmPassword"
+            type="password"
+            autocomplete="new-password"
+            placeholder="Re-enter your password"
+            required
+            :disabled="loading"
+            class="transition-smooth"
+          />
+        </div>
+
+        <p v-if="validationError" role="alert" class="text-sm text-destructive">
+          {{ validationError }}
+        </p>
+        <p v-else-if="errorMessage" role="alert" class="text-sm text-destructive">
           {{ errorMessage }}
         </p>
         <p v-if="successMessage" role="status" class="text-sm text-primary">

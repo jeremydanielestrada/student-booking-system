@@ -12,7 +12,11 @@ const successMessage = ref<string | null>(null)
 
 async function signUp(credentials: AuthCredentials): Promise<void> {
   successMessage.value = null
-  const result = await authStore.signUp(credentials.email, credentials.password)
+  const result = await authStore.signUp(
+    credentials.fullName ?? '',
+    credentials.email,
+    credentials.password,
+  )
 
   if (result === 'signed-in') {
     await router.replace({ name: 'dashboard' })
@@ -34,6 +38,7 @@ async function signUp(credentials: AuthCredentials): Promise<void> {
       :error-message="authStore.error"
       :success-message="successMessage"
       @submit="signUp"
+      @clear-error="authStore.clearError"
     />
 
     <template #footer>

@@ -24,17 +24,24 @@ An appointment setter for online teaching.
 
 ```
 src/
+  views/             # route-level pages (thin): LoginView.vue, BookingView.vue, ...
   components/
-    ui/            # shadcn-vue components (generated, do not hand-edit unless needed)
-    ...            # app components built from shadcn components
-  composables/     # useXxx.ts, one concern per file
-  stores/          # Pinia stores (global state + all Supabase calls)
+    ui/              # shadcn-vue components (generated, do not hand-edit unless needed)
+    layout/          # AppHeader.vue, AuthLayout.vue, ThemeToggle.vue, UserMenu.vue
+    auth/            # LoginForm.vue, SignupForm.vue
+    profile/         # ProfileForm.vue, AvatarUploader.vue
+    booking/         # BookingCalendar.vue, TimeSlotList.vue, BookingDialog.vue
+    appointments/    # AppointmentCard.vue, AppointmentList.vue, AppointmentStatusBadge.vue
+    admin/           # AvailabilityForm.vue, TimeOffForm.vue, AppointmentsTable.vue
+  composables/       # useXxx.ts, one concern per file
+  stores/            # Pinia stores (global state + all Supabase calls)
+  router/            # routes and role-based guards
   lib/
-    supabase.ts    # Supabase client (imported ONLY by stores)
+    supabase.ts      # Supabase client (imported ONLY by stores)
   types/
-    database.ts    # generated Supabase types
+    database.ts      # generated Supabase types
   assets/
-    styles/        # global CSS, theme variables
+    styles/          # global CSS, theme variables
 ```
 
 ---
@@ -124,6 +131,57 @@ src/
 <div :class="cn('transition-smooth', loading && 'opacity-50')" />
 ```
 
+### 6. Build pages modularly: views compose components
+
+Every page is assembled from small, focused components. Views stay thin.
+
+- **Views** (`src/views/`, named `XxxView.vue`) are route-level pages. A view only:
+  - picks a layout,
+  - imports and arranges feature components,
+  - reads route params or sets the page title if needed.
+- **Views must not** contain form markup, tables, dialogs, business logic, or Supabase calls. Move all of that into components, composables or stores.
+- **Feature components** live in `src/components/<feature>/` (`auth`, `profile`, `booking`, `appointments`, `admin`, `layout`). Each one has a single responsibility and is imported into views.
+- Forms are always their own component. Example: build `LoginForm.vue` and import it into `LoginView.vue`. Never write the login fields inside the view.
+- Split a component when it has more than one responsibility, repeats markup, or grows past roughly 150 lines. Extract the repeated or independent part into its own component.
+- Data flows down through typed props and up through typed emits. Presentational components (cards, badges, list items) get everything through props and emits, and never touch stores.
+- Feature components may use composables and stores for their own logic. Keep that logic out of the view.
+- One component per file, PascalCase names. Do not define components inside other components or views.
+- Before creating a component, check `src/components/` for one that already does the job and reuse it.
+
+```vue
+<!-- views/LoginView.vue: thin, only composes -->
+<script setup lang="ts">
+import AuthLayout from '@/components/layout/AuthLayout.vue'
+import LoginForm from '@/components/auth/LoginForm.vue'
+</script>
+
+<template>
+  <AuthLayout title="Welcome back">
+    <LoginForm />
+  </AuthLayout>
+</template>
+```
+
+```vue
+<!-- components/auth/LoginForm.vue: owns the form UI and its logic -->
+<script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { useLoginForm } from '@/composables/useLoginForm'
+
+const { email, password, loading, errorMessage, submit } = useLoginForm()
+</script>
+
+<template>
+  <form class="space-y-4" @submit.prevent="submit">
+    <Input v-model="email" type="email" placeholder="Email" />
+    <Input v-model="password" type="password" placeholder="Password" />
+    <p v-if="errorMessage" class="text-sm text-destructive">{{ errorMessage }}</p>
+    <Button type="submit" class="w-full" :disabled="loading">Log in</Button>
+  </form>
+</template>
+```
+
 ---
 
 ## Functionality
@@ -191,6 +249,7 @@ export const useAppointmentStore = defineStore('appointments', () => {
 ## Before finishing any task
 
 - [ ] Uses shadcn components and semantic CSS variables only
+- [ ] Views only compose components; forms and sections are separate components under `components/<feature>/`
 - [ ] Looks correct in both light and dark themes
 - [ ] No inline styles, no hardcoded colors
 - [ ] Transitions added where the UI changes state

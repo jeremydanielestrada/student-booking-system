@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Menu, Moon, Sun, X } from '@lucide/vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar.vue'
 import { useTheme } from '@/composables/useTheme'
@@ -66,6 +67,7 @@ const userName = computed(
 const userRole = computed(() =>
   profileStore.profile?.role === 'teacher' ? 'Teacher account' : 'Student account',
 )
+const userInitial = computed(() => userName.value.charAt(0).toUpperCase() || 'S')
 
 async function signOut(): Promise<void> {
   if (await authStore.signOut()) {
@@ -133,11 +135,20 @@ async function signOut(): Promise<void> {
           </div>
 
           <div class="flex shrink-0 items-center gap-2 sm:gap-3">
-            <div class="hidden max-w-56 text-right sm:block">
-              <p class="truncate text-sm font-medium text-foreground">{{ userName }}</p>
-              <p class="truncate text-xs text-muted-foreground">
-                {{ userEmail || userRole }}
-              </p>
+            <div class="flex items-center gap-2">
+              <Avatar class="size-9 border border-border">
+                <AvatarImage
+                  :src="profileStore.profile?.avatar_url ?? undefined"
+                  :alt="`${userName}'s profile picture`"
+                />
+                <AvatarFallback>{{ userInitial }}</AvatarFallback>
+              </Avatar>
+              <div class="hidden max-w-56 text-right sm:block">
+                <p class="truncate text-sm font-medium text-foreground">{{ userName }}</p>
+                <p class="truncate text-xs text-muted-foreground">
+                  {{  userRole }}
+                </p>
+              </div>
             </div>
 
             <Button

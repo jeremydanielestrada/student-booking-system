@@ -26,6 +26,7 @@ async function signIn(credentials: AuthCredentials): Promise<void> {
       :loading="authStore.loading"
       :error-message="authStore.error"
       @submit="signIn"
+      @clear-error="authStore.clearError"
     />
 
     <template #footer>
