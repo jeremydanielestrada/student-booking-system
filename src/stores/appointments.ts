@@ -4,7 +4,7 @@ import type { Tables } from '@/types/database'
 import { useAuthStore } from '@/stores/auth'
 import { supabase } from '@/lib/supabase'
 
-type Appointment = Pick<
+export type Appointment = Pick<
   Tables<'appointments'>,
   'id' | 'start_at' | 'end_at' | 'status' | 'topic' | 'student_notes' | 'meeting_url'
 >

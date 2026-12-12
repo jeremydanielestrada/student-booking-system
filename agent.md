@@ -134,6 +134,7 @@ src/
 ### 6. Build pages modularly: views compose components
 
 Every page is assembled from small, focused components. Views stay thin.
+Apply these constraints to existing views when refactoring, as well as to new pages.
 
 - **Views** (`src/views/`, named `XxxView.vue`) are route-level pages. A view only:
   - picks a layout,

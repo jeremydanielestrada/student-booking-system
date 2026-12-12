@@ -1,18 +1,7 @@
 <script setup lang="ts">
-import { RouterLink, useRouter } from 'vue-router'
-import AuthForm from '@/components/auth/AuthForm.vue'
-import type { AuthCredentials } from '@/components/auth/AuthForm.vue'
+import { RouterLink } from 'vue-router'
+import LoginForm from '@/components/auth/LoginForm.vue'
 import AuthLayout from '@/components/auth/AuthLayout.vue'
-import { useAuthStore } from '@/stores/auth'
-
-const authStore = useAuthStore()
-const router = useRouter()
-
-async function signIn(credentials: AuthCredentials): Promise<void> {
-  if (await authStore.signIn(credentials.email, credentials.password)) {
-    await router.replace({ name: 'dashboard' })
-  }
-}
 </script>
 
 <template>
@@ -21,13 +10,7 @@ async function signIn(credentials: AuthCredentials): Promise<void> {
     title="Pick up where you left off"
     description="Sign in to manage your student profile and upcoming lessons."
   >
-    <AuthForm
-      mode="login"
-      :loading="authStore.loading"
-      :error-message="authStore.error"
-      @submit="signIn"
-      @clear-error="authStore.clearError"
-    />
+    <LoginForm />
 
     <template #footer>
       New to Student Booking?
