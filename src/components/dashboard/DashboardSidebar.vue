@@ -1,9 +1,18 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { CalendarDays, LayoutDashboard, UserRound, X } from '@lucide/vue'
+import type { Component } from 'vue'
+import { CalendarDays, CalendarPlus, LayoutDashboard, UserRound, X } from '@lucide/vue'
 import { RouterLink, useRoute } from 'vue-router'
+import type { RouteLocationRaw } from 'vue-router'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+
+interface NavigationItem {
+  label: string
+  to: RouteLocationRaw
+  routeName: string
+  icon: Component
+  hash?: string
+}
 
 const emit = defineEmits<{
   navigate: []
@@ -12,13 +21,30 @@ const emit = defineEmits<{
 
 const route = useRoute()
 
-const navigationItems = [
-  { label: 'Overview', hash: '#overview', icon: LayoutDashboard },
-  { label: 'Appointments', hash: '#appointments', icon: CalendarDays },
-  { label: 'Profile', hash: '#profile', icon: UserRound },
-] as const
+const navigationItems: NavigationItem[] = [
+  { label: 'Overview', to: { name: 'dashboard' }, routeName: 'dashboard', icon: LayoutDashboard },
+  { label: 'Book a lesson', to: { name: 'booking' }, routeName: 'booking', icon: CalendarPlus },
+  {
+    label: 'My appointments',
+    to: { name: 'appointments' },
+    routeName: 'appointments',
+    icon: CalendarDays,
+  },
+  {
+    label: 'Profile',
+    to: { name: 'dashboard', hash: '#profile' },
+    routeName: 'dashboard',
+    hash: '#profile',
+    icon: UserRound,
+  },
+]
 
-const activeHash = computed(() => route.hash || '#overview')
+function isActive(item: NavigationItem): boolean {
+  if (route.name !== item.routeName) return false
+  if (item.hash) return route.hash === item.hash
+
+  return !route.hash || route.hash === '#overview'
+}
 </script>
 
 <template>
@@ -59,13 +85,13 @@ const activeHash = computed(() => route.hash || '#overview')
     <nav aria-label="Dashboard navigation" class="flex flex-col gap-1">
       <RouterLink
         v-for="item in navigationItems"
-        :key="item.hash"
-        :to="{ name: 'dashboard', hash: item.hash }"
-        :aria-current="activeHash === item.hash ? 'page' : undefined"
+        :key="item.label"
+        :to="item.to"
+        :aria-current="isActive(item) ? 'page' : undefined"
         :class="
           cn(
             'flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-smooth hover:bg-accent hover:text-accent-foreground',
-            activeHash === item.hash && 'bg-accent text-accent-foreground',
+            isActive(item) && 'bg-accent text-accent-foreground',
           )
         "
         @click="emit('navigate')"
@@ -77,9 +103,13 @@ const activeHash = computed(() => route.hash || '#overview')
 
     <div class="mt-8 rounded-lg border border-border bg-background p-4 lg:mt-auto">
       <p class="text-sm font-medium text-foreground">Need a lesson?</p>
-      <p class="mt-1 text-xs leading-5 text-muted-foreground">
-        Appointment booking will be available here soon.
-      </p>
+      <RouterLink
+        :to="{ name: 'booking' }"
+        class="mt-2 inline-flex text-sm font-medium text-foreground underline-offset-4 transition-smooth hover:underline"
+        @click="emit('navigate')"
+      >
+        Book a lesson
+      </RouterLink>
     </div>
   </aside>
 </template>

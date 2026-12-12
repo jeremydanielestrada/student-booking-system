@@ -46,7 +46,7 @@ function formatAppointmentRange(startAt: string, endAt: string): string {
 }
 
 onMounted(() => {
-  void Promise.all([profileStore.fetchMine(), appointmentStore.fetchUpcoming()])
+  void Promise.all([profileStore.fetchMine(), appointmentStore.fetchMine()])
 })
 </script>
 
@@ -85,7 +85,7 @@ onMounted(() => {
                     ? 'Loading your schedule…'
                     : appointmentStore.error
                       ? 'Your schedule is unavailable.'
-                      : `${appointmentStore.upcoming.length} upcoming`
+                      : `${appointmentStore.upcoming.length} future appointments`
                 }}
               </CardDescription>
             </div>
@@ -93,7 +93,7 @@ onMounted(() => {
           </CardHeader>
           <CardContent>
             <RouterLink
-              :to="{ name: 'dashboard', hash: '#appointments' }"
+              :to="{ name: 'appointments' }"
               class="text-sm font-medium text-foreground underline-offset-4 transition-smooth hover:underline"
             >
               View appointments
@@ -109,7 +109,7 @@ onMounted(() => {
           My appointments
         </h2>
         <p class="mt-1 text-sm text-muted-foreground">
-          Your upcoming confirmed and pending lessons.
+          Your future lessons and their current status.
         </p>
       </div>
       <Card class="border-border/70 bg-card shadow-sm">

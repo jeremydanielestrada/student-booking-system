@@ -35,6 +35,18 @@ const router = createRouter({
           component: () => import('../views/DashboardView.vue'),
           meta: { title: 'Overview' },
         },
+        {
+          path: 'book',
+          name: 'booking',
+          component: () => import('../views/BookingView.vue'),
+          meta: { title: 'Book a lesson' },
+        },
+        {
+          path: 'appointments',
+          name: 'appointments',
+          component: () => import('../views/MyAppointmentsView.vue'),
+          meta: { title: 'My appointments' },
+        },
       ],
     },
     {

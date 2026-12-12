@@ -1,0 +1,1 @@
+export const BOOKING_SLOT_DURATION_MINUTES = 60
