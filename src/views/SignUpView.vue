@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import AuthForm from '@/components/auth/AuthForm.vue'
 import type { AuthCredentials } from '@/components/auth/AuthForm.vue'
 import AuthLayout from '@/components/auth/AuthLayout.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
+const router = useRouter()
 const successMessage = ref<string | null>(null)
 
 async function signUp(credentials: AuthCredentials): Promise<void> {
@@ -14,7 +15,7 @@ async function signUp(credentials: AuthCredentials): Promise<void> {
   const result = await authStore.signUp(credentials.email, credentials.password)
 
   if (result === 'signed-in') {
-    successMessage.value = 'Your account is ready. You are signed in.'
+    await router.replace({ name: 'dashboard' })
   } else if (result === 'confirmation-required') {
     successMessage.value = 'Check your email for a confirmation link to finish creating your account.'
   }

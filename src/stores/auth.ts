@@ -9,20 +9,32 @@ export const useAuthStore = defineStore('auth', () => {
   const session = ref<Session | null>(null)
   const loading = ref(false)
   const error = ref<string | null>(null)
+  const initialized = ref(false)
+  let initialization: Promise<void> | null = null
 
-  async function initialize(): Promise<void> {
-    try {
-      const { data, error: authError } = await supabase.auth.getSession()
-      if (authError) {
-        error.value = authError.message
-        return
+  function initialize(): Promise<void> {
+    if (initialized.value) return Promise.resolve()
+    if (initialization) return initialization
+
+    initialization = (async () => {
+      try {
+        const { data, error: authError } = await supabase.auth.getSession()
+        if (authError) {
+          error.value = authError.message
+          return
+        }
+
+        session.value = data.session
+      } catch (caughtError: unknown) {
+        error.value =
+          caughtError instanceof Error ? caughtError.message : 'Unable to restore your session.'
+      } finally {
+        initialized.value = true
+        initialization = null
       }
+    })()
 
-      session.value = data.session
-    } catch (caughtError: unknown) {
-      error.value =
-        caughtError instanceof Error ? caughtError.message : 'Unable to restore your session.'
-    }
+    return initialization
   }
 
   async function signIn(email: string, password: string): Promise<boolean> {
@@ -37,6 +49,11 @@ export const useAuthStore = defineStore('auth', () => {
 
       if (authError) {
         error.value = authError.message
+        return false
+      }
+
+      if (!data.session) {
+        error.value = 'Sign-in did not return an active session.'
         return false
       }
 
@@ -77,5 +94,27 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { session, loading, error, initialize, signIn, signUp }
+  async function signOut(): Promise<boolean> {
+    loading.value = true
+    error.value = null
+
+    try {
+      const { error: authError } = await supabase.auth.signOut()
+      if (authError) {
+        error.value = authError.message
+        return false
+      }
+
+      session.value = null
+      return true
+    } catch (caughtError: unknown) {
+      error.value =
+        caughtError instanceof Error ? caughtError.message : 'Unable to sign out right now.'
+      return false
+    } finally {
+      loading.value = false
+    }
+  }
+
+  return { session, loading, error, initialize, signIn, signUp, signOut }
 })

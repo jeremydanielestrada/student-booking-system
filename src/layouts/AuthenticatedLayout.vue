@@ -1,0 +1,121 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { Menu, Moon, Sun, X } from '@lucide/vue'
+import { RouterView, useRoute, useRouter } from 'vue-router'
+import { Button } from '@/components/ui/button'
+import DashboardSidebar from '@/components/dashboard/DashboardSidebar.vue'
+import { useTheme } from '@/composables/useTheme'
+import { useProfileStore } from '@/stores/profile'
+import { useAuthStore } from '@/stores/auth'
+
+const authStore = useAuthStore()
+const profileStore = useProfileStore()
+const route = useRoute()
+const router = useRouter()
+const { theme, toggleTheme } = useTheme()
+const navigationOpen = ref(false)
+
+const sectionTitles: Record<string, string> = {
+  '#overview': 'Overview',
+  '#appointments': 'Appointments',
+  '#profile': 'Profile',
+}
+
+const pageTitle = computed(() => {
+  const sectionTitle = sectionTitles[route.hash]
+  if (sectionTitle) return sectionTitle
+
+  const title = route.meta.title
+  return typeof title === 'string' ? title : 'Dashboard'
+})
+
+const userEmail = computed(() => authStore.session?.user.email ?? '')
+const userName = computed(
+  () => profileStore.profile?.full_name?.trim() || userEmail.value || 'Student',
+)
+const userRole = computed(() =>
+  profileStore.profile?.role === 'teacher' ? 'Teacher account' : 'Student account',
+)
+
+async function signOut(): Promise<void> {
+  if (await authStore.signOut()) {
+    await router.replace({ name: 'login' })
+  }
+}
+</script>
+
+<template>
+  <div class="min-h-screen bg-background text-foreground lg:pl-64">
+    <DashboardSidebar :open="navigationOpen" @navigate="navigationOpen = false" />
+
+    <div class="min-h-screen">
+      <header
+        class="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur transition-smooth"
+      >
+        <div
+          class="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8"
+        >
+          <div class="flex min-w-0 items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              class="shrink-0 transition-smooth lg:hidden"
+              :aria-label="navigationOpen ? 'Close dashboard navigation' : 'Open dashboard navigation'"
+              aria-controls="dashboard-sidebar"
+              :aria-expanded="navigationOpen"
+              @click="navigationOpen = !navigationOpen"
+            >
+              <X v-if="navigationOpen" class="size-4" aria-hidden="true" />
+              <Menu v-else class="size-4" aria-hidden="true" />
+            </Button>
+
+            <div class="min-w-0">
+              <p class="truncate text-sm font-semibold text-foreground">{{ pageTitle }}</p>
+              <p class="hidden text-xs text-muted-foreground sm:block">Student workspace</p>
+            </div>
+          </div>
+
+          <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+            <div class="hidden max-w-56 text-right sm:block">
+              <p class="truncate text-sm font-medium text-foreground">{{ userName }}</p>
+              <p class="truncate text-xs text-muted-foreground">
+                {{ userEmail || userRole }}
+              </p>
+            </div>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              class="transition-smooth"
+              :aria-label="theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+              :aria-pressed="theme === 'dark'"
+              @click="toggleTheme"
+            >
+              <Sun v-if="theme === 'dark'" class="size-4" aria-hidden="true" />
+              <Moon v-else class="size-4" aria-hidden="true" />
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              class="transition-smooth"
+              :disabled="authStore.loading"
+              @click="signOut"
+            >
+              {{ authStore.loading ? 'Signing out…' : 'Sign out' }}
+            </Button>
+          </div>
+        </div>
+        <p v-if="authStore.error" role="alert" class="px-4 pb-3 text-sm text-destructive sm:px-6 lg:px-8">
+          {{ authStore.error }}
+        </p>
+      </header>
+
+      <main class="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+        <RouterView />
+      </main>
+    </div>
+  </div>
+</template>

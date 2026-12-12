@@ -1,18 +1,16 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import AuthForm from '@/components/auth/AuthForm.vue'
 import type { AuthCredentials } from '@/components/auth/AuthForm.vue'
 import AuthLayout from '@/components/auth/AuthLayout.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
-const successMessage = ref<string | null>(null)
+const router = useRouter()
 
 async function signIn(credentials: AuthCredentials): Promise<void> {
-  successMessage.value = null
   if (await authStore.signIn(credentials.email, credentials.password)) {
-    successMessage.value = 'You are signed in. Your session is ready.'
+    await router.replace({ name: 'dashboard' })
   }
 }
 </script>
@@ -27,7 +25,6 @@ async function signIn(credentials: AuthCredentials): Promise<void> {
       mode="login"
       :loading="authStore.loading"
       :error-message="authStore.error"
-      :success-message="successMessage"
       @submit="signIn"
     />
 

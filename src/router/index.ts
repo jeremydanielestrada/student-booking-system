@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import HomeView from '../views/HomeView.vue'
 
 const router = createRouter({
@@ -24,6 +25,19 @@ const router = createRouter({
       component: () => import('../views/SignUpView.vue'),
     },
     {
+      path: '/dashboard',
+      component: () => import('../layouts/AuthenticatedLayout.vue'),
+      meta: { requiresAuth: true },
+      children: [
+        {
+          path: '',
+          name: 'dashboard',
+          component: () => import('../views/DashboardView.vue'),
+          meta: { title: 'Overview' },
+        },
+      ],
+    },
+    {
       path: '/about',
       name: 'about',
       // route level code-splitting
@@ -32,6 +46,26 @@ const router = createRouter({
       component: () => import('../views/AboutView.vue'),
     },
   ],
+  scrollBehavior(to) {
+    if (to.hash) {
+      return { el: to.hash, behavior: 'smooth' }
+    }
+
+    return { top: 0 }
+  },
+})
+
+router.beforeEach(async (to) => {
+  const authStore = useAuthStore()
+  await authStore.initialize()
+
+  if (to.meta.requiresAuth && !authStore.session) {
+    return { name: 'login' }
+  }
+
+  if ((to.name === 'login' || to.name === 'signup') && authStore.session) {
+    return { name: 'dashboard' }
+  }
 })
 
 export default router

@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { RouterView } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
 import { useTheme } from '@/composables/useTheme'
 
 useTheme().initializeTheme()
-void useAuthStore().initialize()
 </script>
 
 <template>
