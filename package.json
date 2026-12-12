@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@lucide/vue": "^1.90.0",
+    "@supabase/supabase-js": "^2.120.0",
     "@tailwindcss/vite": "^4.3.5",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
