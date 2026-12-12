@@ -156,6 +156,36 @@
   opacity: 0;
 }
 
+.sidebar-enter-active,
+.sidebar-leave-active {
+  will-change: transform, opacity;
+  transition:
+    transform var(--duration-base) var(--ease-smooth),
+    opacity var(--duration-base) var(--ease-smooth);
+}
+
+.sidebar-enter-to,
+.sidebar-leave-from {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.sidebar-enter-from,
+.sidebar-leave-to {
+  opacity: 0;
+  transform: translate3d(-100%, 0, 0);
+}
+
+.sidebar-backdrop-enter-active,
+.sidebar-backdrop-leave-active {
+  transition: opacity var(--duration-base) var(--ease-smooth);
+}
+
+.sidebar-backdrop-enter-from,
+.sidebar-backdrop-leave-to {
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

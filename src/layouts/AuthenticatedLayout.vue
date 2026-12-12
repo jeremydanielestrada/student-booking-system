@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Menu, Moon, Sun, X } from '@lucide/vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,36 @@ const route = useRoute()
 const router = useRouter()
 const { theme, toggleTheme } = useTheme()
 const navigationOpen = ref(false)
+const desktopViewport = ref(false)
+let desktopMediaQuery: MediaQueryList | null = null
+
+function handleBreakpointChange(event: MediaQueryListEvent): void {
+  desktopViewport.value = event.matches
+  navigationOpen.value = event.matches
+}
+
+function handleNavigation(): void {
+  if (!desktopViewport.value) {
+    navigationOpen.value = false
+  }
+}
+
+function closeMobileNavigation(): void {
+  if (!desktopViewport.value) {
+    navigationOpen.value = false
+  }
+}
+
+onMounted(() => {
+  desktopMediaQuery = window.matchMedia('(min-width: 1024px)')
+  desktopViewport.value = desktopMediaQuery.matches
+  navigationOpen.value = desktopViewport.value
+  desktopMediaQuery.addEventListener('change', handleBreakpointChange)
+})
+
+onBeforeUnmount(() => {
+  desktopMediaQuery?.removeEventListener('change', handleBreakpointChange)
+})
 
 const sectionTitles: Record<string, string> = {
   '#overview': 'Overview',
@@ -45,23 +75,49 @@ async function signOut(): Promise<void> {
 </script>
 
 <template>
-  <div class="min-h-screen bg-background text-foreground lg:pl-64">
-    <DashboardSidebar :open="navigationOpen" @navigate="navigationOpen = false" />
+  <div
+    class="min-h-screen bg-background text-foreground transition-smooth"
+    :class="{ 'lg:pl-64': navigationOpen }"
+    @keydown.esc.window="closeMobileNavigation"
+  >
+    <Transition name="sidebar-backdrop">
+      <Button
+        v-if="navigationOpen && !desktopViewport"
+        type="button"
+        variant="ghost"
+        class="fixed inset-0 z-30 h-full w-full cursor-default rounded-none bg-background/70 p-0 shadow-none hover:bg-background/70 lg:hidden"
+        aria-label="Close dashboard navigation"
+        @click="closeMobileNavigation"
+      >
+        <span class="sr-only">Close navigation</span>
+      </Button>
+    </Transition>
+
+    <Transition name="sidebar" appear>
+      <DashboardSidebar
+        v-if="navigationOpen"
+        @navigate="handleNavigation"
+        @close="closeMobileNavigation"
+      />
+    </Transition>
 
     <div class="min-h-screen">
       <header
         class="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur transition-smooth"
       >
         <div
-          class="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8"
+          class="mx-auto flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8"
         >
           <div class="flex min-w-0 items-center gap-3">
             <Button
+              v-if="desktopViewport || !navigationOpen"
               type="button"
               variant="outline"
               size="icon"
-              class="shrink-0 transition-smooth lg:hidden"
-              :aria-label="navigationOpen ? 'Close dashboard navigation' : 'Open dashboard navigation'"
+              class="shrink-0 transition-smooth"
+              :aria-label="
+                navigationOpen ? 'Close dashboard navigation' : 'Open dashboard navigation'
+              "
               aria-controls="dashboard-sidebar"
               :aria-expanded="navigationOpen"
               @click="navigationOpen = !navigationOpen"
@@ -108,7 +164,11 @@ async function signOut(): Promise<void> {
             </Button>
           </div>
         </div>
-        <p v-if="authStore.error" role="alert" class="px-4 pb-3 text-sm text-destructive sm:px-6 lg:px-8">
+        <p
+          v-if="authStore.error"
+          role="alert"
+          class="px-4 pb-3 text-sm text-destructive sm:px-6 lg:px-8"
+        >
           {{ authStore.error }}
         </p>
       </header>

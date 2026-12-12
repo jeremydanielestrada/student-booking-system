@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { CalendarDays, LayoutDashboard, UserRound } from '@lucide/vue'
+import { CalendarDays, LayoutDashboard, UserRound, X } from '@lucide/vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-
-defineProps<{
-  open: boolean
-}>()
 
 const emit = defineEmits<{
   navigate: []
+  close: []
 }>()
 
 const route = useRoute()
@@ -26,24 +24,36 @@ const activeHash = computed(() => route.hash || '#overview')
 <template>
   <aside
     id="dashboard-sidebar"
-    class="border-b bg-card p-4 lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-b-0 lg:border-r lg:p-5"
-    :class="open ? 'block' : 'hidden lg:flex'"
+    class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col overflow-y-auto border-r bg-card p-4 shadow-lg transition-smooth lg:z-30 lg:p-5 lg:shadow-none"
   >
-    <RouterLink
-      :to="{ name: 'dashboard', hash: '#overview' }"
-      class="inline-flex items-center gap-3 rounded-md text-foreground transition-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      @click="emit('navigate')"
-    >
-      <span
-        class="grid size-10 place-items-center rounded-xl bg-primary text-lg font-bold text-primary-foreground"
-        aria-hidden="true"
+    <div class="mb-8 flex items-center justify-between">
+      <RouterLink
+        :to="{ name: 'dashboard', hash: '#overview' }"
+        class="inline-flex items-center gap-3 rounded-md text-foreground transition-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        @click="emit('navigate')"
       >
-        S
-      </span>
-      <span class="text-lg font-semibold tracking-tight">Student Booking</span>
-    </RouterLink>
+        <span
+          class="grid size-10 place-items-center rounded-xl bg-primary text-lg font-bold text-primary-foreground"
+          aria-hidden="true"
+        >
+          S
+        </span>
+        <span class="text-lg font-semibold tracking-tight">Student Booking</span>
+      </RouterLink>
 
-    <p class="mb-3 mt-8 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        class="transition-smooth lg:hidden"
+        aria-label="Close dashboard navigation"
+        @click="emit('close')"
+      >
+        <X class="size-4" aria-hidden="true" />
+      </Button>
+    </div>
+
+    <p class="mb-3 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
       Workspace
     </p>
     <nav aria-label="Dashboard navigation" class="flex flex-col gap-1">
