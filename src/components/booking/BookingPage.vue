@@ -13,14 +13,19 @@ const appointmentStore = useAppointmentStore()
 const router = useRouter()
 const {
   selectedDate,
+  visibleMonth,
   minimumDate,
   timeZone,
+  timeOffError,
   slots,
   loading,
   error,
   initialize,
   selectDate,
+  setVisibleMonth,
   refreshSlots,
+  getTimeOffReasons,
+  getAvailableSlotCount,
 } = useBookingSlots()
 
 const selectedSlot = ref<BookingSlot | null>(null)
@@ -54,9 +59,11 @@ async function changeDate(date: DateValue | undefined): Promise<void> {
   await selectDate(date)
 }
 
-async function confirmBooking(
-  details: Pick<BookingDetails, 'topic' | 'notes'>,
-): Promise<void> {
+async function changeVisibleMonth(month: DateValue): Promise<void> {
+  await setVisibleMonth(month)
+}
+
+async function confirmBooking(details: Pick<BookingDetails, 'topic' | 'notes'>): Promise<void> {
   if (!selectedSlot.value) return
 
   bookingFeedback.value = null
@@ -102,9 +109,14 @@ onMounted(() => {
     <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]">
       <BookingCalendar
         :date="selectedDate"
+        :placeholder="visibleMonth"
         :minimum-date="minimumDate"
         :disabled="loading"
+        :time-off-error="timeOffError"
+        :get-time-off-reasons="getTimeOffReasons"
+        :get-available-slot-count="getAvailableSlotCount"
         @update:date="changeDate"
+        @update:placeholder="changeVisibleMonth"
       />
       <AvailableTimeSlots
         :slots="slots"

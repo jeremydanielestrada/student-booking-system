@@ -18,6 +18,7 @@ const forwardedProps = useForwardProps(delegatedProps)
 <template>
   <CalendarCellTrigger
     data-slot="calendar-cell-trigger"
+    v-slot="slotProps"
     :class="cn(
       buttonVariants({ variant: 'ghost' }),
       'size-8 p-0 font-normal aria-selected:opacity-100 cursor-default',
@@ -34,6 +35,8 @@ const forwardedProps = useForwardProps(delegatedProps)
     )"
     v-bind="forwardedProps"
   >
-    <slot />
+    <slot v-bind="slotProps">
+      {{ slotProps.dayValue }}
+    </slot>
   </CalendarCellTrigger>
 </template>

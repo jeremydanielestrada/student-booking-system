@@ -155,6 +155,7 @@ export type Database = {
           start_at: string
         }[]
       }
+      get_teacher_timezone: { Args: Record<PropertyKey, never>; Returns: string }
       is_teacher: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {

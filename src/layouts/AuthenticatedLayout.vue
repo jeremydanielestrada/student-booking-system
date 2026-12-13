@@ -67,6 +67,9 @@ const userName = computed(
 const userRole = computed(() =>
   profileStore.profile?.role === 'teacher' ? 'Teacher account' : 'Student account',
 )
+const workspaceLabel = computed(() =>
+  profileStore.profile?.role === 'teacher' ? 'Teacher workspace' : 'Student workspace',
+)
 const userInitial = computed(() => userName.value.charAt(0).toUpperCase() || 'S')
 
 async function signOut(): Promise<void> {
@@ -130,7 +133,7 @@ async function signOut(): Promise<void> {
 
             <div class="min-w-0">
               <p class="truncate text-sm font-semibold text-foreground">{{ pageTitle }}</p>
-              <p class="hidden text-xs text-muted-foreground sm:block">Student workspace</p>
+              <p class="hidden text-xs text-muted-foreground sm:block">{{ workspaceLabel }}</p>
             </div>
           </div>
 

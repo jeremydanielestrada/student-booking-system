@@ -84,6 +84,15 @@ function formatTimeRange(
           </div>
           <div class="flex shrink-0 items-center gap-3">
             <AppointmentStatusBadge :status="appointment.status" />
+            <a
+              v-if="appointment.status === 'confirmed' && appointment.meeting_url"
+              :href="appointment.meeting_url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-sm font-medium text-foreground underline-offset-4 transition-smooth hover:underline"
+            >
+              Join meeting
+            </a>
             <Button
               v-if="
                 allowCancellation &&

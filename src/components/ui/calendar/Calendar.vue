@@ -158,9 +158,14 @@ function updateYear(event: Event) {
               :date="weekDate"
             >
               <CalendarCellTrigger
+                v-slot="{ dayValue }"
                 :day="weekDate"
                 :month="month.value"
-              />
+              >
+                <slot name="day" :day="weekDate" :day-value="dayValue">
+                  {{ dayValue }}
+                </slot>
+              </CalendarCellTrigger>
             </CalendarCell>
           </CalendarGridRow>
         </CalendarGridBody>

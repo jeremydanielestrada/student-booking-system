@@ -10,7 +10,7 @@ An appointment setter for online teaching.
 - **Students** sign up, manage their profile (including a profile picture), and book appointments through a calendar.
 - **The teacher** is the admin: sets availability, and confirms, cancels or completes appointments.
 - Fewer than 100 users in total.
-- Backend: **Supabase** (Auth, Postgres with RLS, Storage). The database schema lives in `schema.sql`.
+- Backend: **Supabase** (Auth, Postgres with RLS, Storage). You can check the schema through mcp.
 
 ## Tech stack
 

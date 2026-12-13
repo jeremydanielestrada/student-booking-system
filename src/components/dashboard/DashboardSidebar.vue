@@ -1,10 +1,19 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { CalendarDays, CalendarPlus, LayoutDashboard, UserRound, X } from '@lucide/vue'
+import {
+  CalendarDays,
+  CalendarPlus,
+  ClipboardList,
+  Clock3,
+  LayoutDashboard,
+  X,
+} from '@lucide/vue'
 import { RouterLink, useRoute } from 'vue-router'
 import type { RouteLocationRaw } from 'vue-router'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { useProfileStore } from '@/stores/profile'
+import { computed } from 'vue'
 
 interface NavigationItem {
   label: string
@@ -20,8 +29,9 @@ const emit = defineEmits<{
 }>()
 
 const route = useRoute()
+const profileStore = useProfileStore()
 
-const navigationItems: NavigationItem[] = [
+const studentNavigationItems: NavigationItem[] = [
   { label: 'Overview', to: { name: 'dashboard' }, routeName: 'dashboard', icon: LayoutDashboard },
   { label: 'Book a lesson', to: { name: 'booking' }, routeName: 'booking', icon: CalendarPlus },
   {
@@ -30,20 +40,38 @@ const navigationItems: NavigationItem[] = [
     routeName: 'appointments',
     icon: CalendarDays,
   },
+]
+const teacherNavigationItems: NavigationItem[] = [
   {
-    label: 'Profile',
-    to: { name: 'dashboard', hash: '#profile' },
-    routeName: 'dashboard',
-    hash: '#profile',
-    icon: UserRound,
+    label: 'Weekly availability',
+    to: { name: 'teacher-availability' },
+    routeName: 'teacher-availability',
+    icon: CalendarDays,
+  },
+  {
+    label: 'Time off',
+    to: { name: 'teacher-time-off' },
+    routeName: 'teacher-time-off',
+    icon: Clock3,
+  },
+  {
+    label: 'Manage appointments',
+    to: { name: 'teacher-appointments' },
+    routeName: 'teacher-appointments',
+    icon: ClipboardList,
   },
 ]
+const navigationItems = computed<NavigationItem[]>(() =>
+  profileStore.profile?.role === 'teacher'
+    ? [...studentNavigationItems, ...teacherNavigationItems]
+    : studentNavigationItems,
+)
 
 function isActive(item: NavigationItem): boolean {
   if (route.name !== item.routeName) return false
   if (item.hash) return route.hash === item.hash
 
-  return !route.hash || route.hash === '#overview'
+  return true
 }
 </script>
 
@@ -101,7 +129,10 @@ function isActive(item: NavigationItem): boolean {
       </RouterLink>
     </nav>
 
-    <div class="mt-8 rounded-lg border border-border bg-background p-4 lg:mt-auto">
+    <div
+      v-if="profileStore.profile?.role !== 'teacher'"
+      class="mt-8 rounded-lg border border-border bg-background p-4 lg:mt-auto"
+    >
       <p class="text-sm font-medium text-foreground">Need a lesson?</p>
       <RouterLink
         :to="{ name: 'booking' }"

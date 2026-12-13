@@ -1,6 +1,15 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useProfileStore } from '@/stores/profile'
 import HomeView from '../views/HomeView.vue'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    requiresAuth?: boolean
+    requiresTeacher?: boolean
+    title?: string
+  }
+}
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -47,6 +56,24 @@ const router = createRouter({
           component: () => import('../views/MyAppointmentsView.vue'),
           meta: { title: 'My appointments' },
         },
+        {
+          path: 'admin/availability',
+          name: 'teacher-availability',
+          component: () => import('../views/TeacherAvailabilityView.vue'),
+          meta: { title: 'Weekly availability', requiresTeacher: true },
+        },
+        {
+          path: 'admin/time-off',
+          name: 'teacher-time-off',
+          component: () => import('../views/TeacherTimeOffView.vue'),
+          meta: { title: 'Time off', requiresTeacher: true },
+        },
+        {
+          path: 'admin/appointments',
+          name: 'teacher-appointments',
+          component: () => import('../views/TeacherAppointmentsView.vue'),
+          meta: { title: 'Manage appointments', requiresTeacher: true },
+        },
       ],
     },
     {
@@ -73,6 +100,12 @@ router.beforeEach(async (to) => {
 
   if (to.meta.requiresAuth && !authStore.session) {
     return { name: 'login' }
+  }
+
+  if (to.meta.requiresTeacher) {
+    const profileStore = useProfileStore()
+    if (!profileStore.profile) await profileStore.fetchMine()
+    if (profileStore.profile?.role !== 'teacher') return { name: 'dashboard' }
   }
 
   if ((to.name === 'login' || to.name === 'signup') && authStore.session) {

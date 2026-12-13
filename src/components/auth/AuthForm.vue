@@ -11,7 +11,7 @@ export interface AuthCredentials {
   password: string
 }
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     mode: 'login' | 'signup'
     loading: boolean
@@ -43,7 +43,7 @@ watch([fullName, email, password, confirmPassword], () => {
 function submitForm(): void {
   validationError.value = null
 
-  if (mode === 'signup' && !fullName.value.trim()) {
+  if (props.mode === 'signup' && !fullName.value.trim()) {
     validationError.value = 'Enter your full name.'
     return
   }
@@ -59,13 +59,13 @@ function submitForm(): void {
     return
   }
 
-  if (mode === 'signup' && password.value !== confirmPassword.value) {
+  if (props.mode === 'signup' && password.value !== confirmPassword.value) {
     validationError.value = 'The passwords do not match.'
     return
   }
 
   emit('submit', {
-    ...(mode === 'signup' ? { fullName: fullName.value.trim() } : {}),
+    ...(props.mode === 'signup' ? { fullName: fullName.value.trim() } : {}),
     email: normalizedEmail,
     password: password.value,
   })
@@ -76,11 +76,11 @@ function submitForm(): void {
   <Card class="border-border/70 bg-card shadow-sm">
     <CardHeader class="space-y-1">
       <CardTitle class="text-xl">
-        {{ mode === 'login' ? 'Sign in to your account' : 'Create your account' }}
+        {{ props.mode === 'login' ? 'Sign in to your account' : 'Create your account' }}
       </CardTitle>
       <CardDescription>
         {{
-          mode === 'login'
+          props.mode === 'login'
             ? 'Use the email and password linked to your student account.'
             : 'Create a student account to manage your lessons.'
         }}
@@ -88,7 +88,7 @@ function submitForm(): void {
     </CardHeader>
     <CardContent>
       <form class="space-y-5" novalidate @submit.prevent="submitForm">
-        <div v-if="mode === 'signup'" class="space-y-2">
+        <div v-if="props.mode === 'signup'" class="space-y-2">
           <Label for="full-name">Full name</Label>
           <Input
             id="full-name"
@@ -96,7 +96,7 @@ function submitForm(): void {
             autocomplete="name"
             placeholder="Your full name"
             required
-            :disabled="loading"
+            :disabled="props.loading"
             class="transition-smooth"
           />
         </div>
@@ -110,7 +110,7 @@ function submitForm(): void {
             autocomplete="email"
             placeholder="you@example.com"
             required
-            :disabled="loading"
+            :disabled="props.loading"
             class="transition-smooth"
           />
         </div>
@@ -123,15 +123,15 @@ function submitForm(): void {
             id="password"
             v-model="password"
             type="password"
-            :autocomplete="mode === 'login' ? 'current-password' : 'new-password'"
-            :placeholder="mode === 'login' ? 'Enter your password' : 'Create a password'"
+            :autocomplete="props.mode === 'login' ? 'current-password' : 'new-password'"
+            :placeholder="props.mode === 'login' ? 'Enter your password' : 'Create a password'"
             required
-            :disabled="loading"
+            :disabled="props.loading"
             class="transition-smooth"
           />
         </div>
 
-        <div v-if="mode === 'signup'" class="space-y-2">
+        <div v-if="props.mode === 'signup'" class="space-y-2">
           <Label for="confirm-password">Confirm password</Label>
           <Input
             id="confirm-password"
@@ -140,7 +140,7 @@ function submitForm(): void {
             autocomplete="new-password"
             placeholder="Re-enter your password"
             required
-            :disabled="loading"
+            :disabled="props.loading"
             class="transition-smooth"
           />
         </div>
@@ -148,19 +148,21 @@ function submitForm(): void {
         <p v-if="validationError" role="alert" class="text-sm text-destructive">
           {{ validationError }}
         </p>
-        <p v-else-if="errorMessage" role="alert" class="text-sm text-destructive">
-          {{ errorMessage }}
+        <p v-else-if="props.errorMessage" role="alert" class="text-sm text-destructive">
+          {{ props.errorMessage }}
         </p>
-        <p v-if="successMessage" role="status" class="text-sm text-primary">
-          {{ successMessage }}
+        <p v-if="props.successMessage" role="status" class="text-sm text-primary">
+          {{ props.successMessage }}
         </p>
 
         <Button
           type="submit"
-          class="w-full transition-smooth"
-          :disabled="loading"
+          class="w-full transition-smooth cursor-pointer"
+          :disabled="props.loading"
         >
-          {{ loading ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account' }}
+          {{
+            props.loading ? 'Please wait…' : props.mode === 'login' ? 'Sign in' : 'Create account'
+          }}
         </Button>
       </form>
     </CardContent>

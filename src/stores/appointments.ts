@@ -18,9 +18,32 @@ export interface BookingDetails {
 
 export type BookingResult = 'success' | 'conflict' | 'error'
 
+export type TeacherAppointment = Pick<
+  Tables<'appointments'>,
+  | 'id'
+  | 'student_id'
+  | 'start_at'
+  | 'end_at'
+  | 'status'
+  | 'topic'
+  | 'student_notes'
+  | 'teacher_notes'
+  | 'meeting_url'
+> & {
+  student: Pick<Tables<'profiles'>, 'full_name' | 'email'> | null
+}
+
+export interface TeacherAppointmentUpdate {
+  status?: Tables<'appointments'>['status']
+  meeting_url?: string | null
+  teacher_notes?: string | null
+}
+
 export const useAppointmentStore = defineStore('appointments', () => {
   const appointments = ref<Appointment[]>([])
+  const allAppointments = ref<TeacherAppointment[]>([])
   const loading = ref(false)
+  const allLoading = ref(false)
   const saving = ref(false)
   const error = ref<string | null>(null)
 
@@ -157,9 +180,97 @@ export const useAppointmentStore = defineStore('appointments', () => {
     }
   }
 
+  async function fetchAll(): Promise<boolean> {
+    allLoading.value = true
+    error.value = null
+
+    try {
+      const { data, error: queryError } = await supabase
+        .from('appointments')
+        .select(
+          'id, student_id, start_at, end_at, status, topic, student_notes, teacher_notes, meeting_url, student:profiles!appointments_student_id_fkey(full_name, email)',
+        )
+        .order('start_at', { ascending: true })
+
+      if (queryError) {
+        error.value = queryError.message
+        return false
+      }
+
+      allAppointments.value = data
+      return true
+    } catch (caughtError: unknown) {
+      error.value =
+        caughtError instanceof Error ? caughtError.message : 'Unable to load appointments.'
+      return false
+    } finally {
+      allLoading.value = false
+    }
+  }
+
+  async function updateForTeacher(
+    appointmentId: string,
+    updates: TeacherAppointmentUpdate,
+  ): Promise<boolean> {
+    error.value = null
+    saving.value = true
+
+    try {
+      const { data, error: updateError } = await supabase
+        .from('appointments')
+        .update(updates)
+        .eq('id', appointmentId)
+        .select(
+          'id, student_id, start_at, end_at, status, topic, student_notes, teacher_notes, meeting_url, student:profiles!appointments_student_id_fkey(full_name, email)',
+        )
+        .single()
+
+      if (updateError) {
+        error.value = updateError.message
+        return false
+      }
+
+      allAppointments.value = allAppointments.value.map((appointment) =>
+        appointment.id === appointmentId ? data : appointment,
+      )
+      appointments.value = appointments.value.map((appointment) =>
+        appointment.id === appointmentId
+          ? {
+              ...appointment,
+              status: data.status,
+              meeting_url: data.meeting_url,
+              student_notes: data.student_notes,
+            }
+          : appointment,
+      )
+      return true
+    } catch (caughtError: unknown) {
+      error.value =
+        caughtError instanceof Error ? caughtError.message : 'Unable to update this appointment.'
+      return false
+    } finally {
+      saving.value = false
+    }
+  }
+
   function clearError(): void {
     error.value = null
   }
 
-  return { appointments, upcoming, past, loading, saving, error, fetchMine, book, cancel, clearError }
+  return {
+    appointments,
+    allAppointments,
+    upcoming,
+    past,
+    loading,
+    allLoading,
+    saving,
+    error,
+    fetchMine,
+    fetchAll,
+    updateForTeacher,
+    book,
+    cancel,
+    clearError,
+  }
 })
