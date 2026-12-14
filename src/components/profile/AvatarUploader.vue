@@ -35,7 +35,8 @@ function handleFileChange(event: Event): void {
       class="border border-border transition-smooth"
     >
       <AvatarImage
-        :src="previewUrl ?? avatarUrl ?? undefined"
+        v-if="previewUrl || avatarUrl"
+        :src="previewUrl || avatarUrl || ''"
         :alt="`${displayName}'s profile picture`"
       />
       <AvatarFallback>{{ avatarInitial }}</AvatarFallback>

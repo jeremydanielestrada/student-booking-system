@@ -7,7 +7,9 @@ import { supabase } from '@/lib/supabase'
 export type Appointment = Pick<
   Tables<'appointments'>,
   'id' | 'start_at' | 'end_at' | 'status' | 'topic' | 'student_notes' | 'meeting_url'
->
+> & {
+  student?: Pick<Tables<'profiles'>, 'full_name' | 'email'> | null
+}
 
 export interface BookingDetails {
   startAt: string
@@ -48,11 +50,17 @@ export const useAppointmentStore = defineStore('appointments', () => {
   const error = ref<string | null>(null)
 
   const upcoming = computed(() =>
-    appointments.value.filter((appointment) => Date.parse(appointment.start_at) >= Date.now()),
+    appointments.value.filter(
+      (appointment) =>
+        appointment.status !== 'completed' && Date.parse(appointment.start_at) >= Date.now(),
+    ),
   )
   const past = computed(() =>
     appointments.value
-      .filter((appointment) => Date.parse(appointment.start_at) < Date.now())
+      .filter(
+        (appointment) =>
+          appointment.status === 'completed' || Date.parse(appointment.start_at) < Date.now(),
+      )
       .sort((a, b) => b.start_at.localeCompare(a.start_at)),
   )
 
@@ -166,9 +174,7 @@ export const useAppointmentStore = defineStore('appointments', () => {
       }
 
       appointments.value = appointments.value.map((appointment) =>
-        appointment.id === appointmentId
-          ? { ...appointment, status: 'cancelled' }
-          : appointment,
+        appointment.id === appointmentId ? { ...appointment, status: 'cancelled' } : appointment,
       )
       return true
     } catch (caughtError: unknown) {

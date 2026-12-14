@@ -17,17 +17,14 @@ defineProps<{
   allowCancellation: boolean
   saving: boolean
   cancellingId: string | null
+  showStudentName?: boolean
 }>()
 
 const emit = defineEmits<{
   cancel: [appointmentId: string]
 }>()
 
-function formatTimeRange(
-  startAt: string,
-  endAt: string,
-  timezone: string,
-): string {
+function formatTimeRange(startAt: string, endAt: string, timezone: string): string {
   const dateFormatter = new Intl.DateTimeFormat(undefined, {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -40,7 +37,6 @@ function formatTimeRange(
 
   return `${dateFormatter.format(new Date(startAt))} – ${endTimeFormatter.format(new Date(endAt))}`
 }
-
 </script>
 
 <template>
@@ -50,9 +46,7 @@ function formatTimeRange(
       <p class="mt-1 text-sm text-muted-foreground">{{ description }}</p>
     </div>
 
-    <p v-if="loading" role="status" class="text-sm text-muted-foreground">
-      Loading appointments…
-    </p>
+    <p v-if="loading" role="status" class="text-sm text-muted-foreground">Loading appointments…</p>
     <p v-else-if="error" class="text-sm text-muted-foreground">
       {{ title }} appointments are unavailable.
     </p>
@@ -64,7 +58,7 @@ function formatTimeRange(
           aria-hidden="true"
         />
         <p class="mt-4 text-sm text-muted-foreground">
-        {{ emptyMessage }}
+          {{ emptyMessage }}
         </p>
       </CardContent>
     </Card>
@@ -74,8 +68,13 @@ function formatTimeRange(
         :key="appointment.id"
         class="border-border/70 bg-card shadow-sm"
       >
-        <CardContent class="flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between">
+        <CardContent
+          class="flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between"
+        >
           <div class="min-w-0">
+            <p v-if="showStudentName" class="text-lg text-muted-foreground">
+              {{ appointment.student?.full_name || appointment.student?.email || 'Student' }}
+            </p>
             <p class="font-medium text-foreground">{{ appointment.topic || 'Lesson' }}</p>
             <p class="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
               <Clock3 class="size-4 shrink-0" aria-hidden="true" />

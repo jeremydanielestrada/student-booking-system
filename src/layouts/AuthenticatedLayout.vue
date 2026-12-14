@@ -141,7 +141,8 @@ async function signOut(): Promise<void> {
             <div class="flex items-center gap-2">
               <Avatar class="size-9 border border-border">
                 <AvatarImage
-                  :src="profileStore.profile?.avatar_url ?? undefined"
+                  v-if="profileStore.profile?.avatar_url"
+                  :src="profileStore.profile?.avatar_url ?? ''"
                   :alt="`${userName}'s profile picture`"
                 />
                 <AvatarFallback>{{ userInitial }}</AvatarFallback>

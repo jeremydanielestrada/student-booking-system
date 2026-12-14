@@ -7,9 +7,42 @@ import { useProfileStore } from '@/stores/profile'
 const appointmentStore = useAppointmentStore()
 const profileStore = useProfileStore()
 const cancellingId = ref<string | null>(null)
+const isTeacher = computed(() => profileStore.profile?.role === 'teacher')
 const timezone = computed(
   () => profileStore.profile?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
 )
+const upcomingAppointments = computed(() => {
+  if (!isTeacher.value) return appointmentStore.upcoming
+
+  const now = Date.now()
+  return appointmentStore.allAppointments.filter(
+    (appointment) =>
+      Date.parse(appointment.start_at) >= now &&
+      (appointment.status === 'pending' || appointment.status === 'confirmed'),
+  )
+})
+const pastAppointments = computed(() => {
+  if (!isTeacher.value) return appointmentStore.past
+
+  return appointmentStore.allAppointments
+    .filter(
+      (appointment) =>
+        appointment.status === 'completed' || Date.parse(appointment.start_at) < Date.now(),
+    )
+    .sort((a, b) => b.start_at.localeCompare(a.start_at))
+})
+const appointmentsLoading = computed(() =>
+  isTeacher.value ? appointmentStore.allLoading : appointmentStore.loading,
+)
+
+async function loadAppointments(): Promise<void> {
+  if (!profileStore.profile) await profileStore.fetchMine()
+  if (isTeacher.value) {
+    await appointmentStore.fetchAll()
+    return
+  }
+  await appointmentStore.fetchMine()
+}
 
 async function cancelAppointment(appointmentId: string): Promise<void> {
   cancellingId.value = appointmentId
@@ -21,8 +54,7 @@ async function cancelAppointment(appointmentId: string): Promise<void> {
 }
 
 onMounted(() => {
-  if (!profileStore.profile) void profileStore.fetchMine()
-  void appointmentStore.fetchMine()
+  void loadAppointments()
 })
 </script>
 
@@ -30,9 +62,16 @@ onMounted(() => {
   <div class="space-y-8">
     <header>
       <p class="text-sm font-medium text-primary">Your schedule</p>
-      <h1 class="mt-2 text-3xl font-semibold tracking-tight">My appointments</h1>
+      <h1 class="mt-2 text-3xl font-semibold tracking-tight">
+        {{ isTeacher ? 'Student appointments' : 'My appointments' }}
+      </h1>
       <p class="mt-3 leading-6 text-muted-foreground">
-        Review your upcoming and past lessons. Times are shown in {{ timezone }}.
+        {{
+          isTeacher
+            ? 'Review upcoming and past appointments booked with you.'
+            : 'Review your upcoming and past lessons.'
+        }}
+        Times are shown in {{ timezone }}.
       </p>
     </header>
 
@@ -41,32 +80,44 @@ onMounted(() => {
     </p>
 
     <AppointmentList
-      title="Upcoming"
-      description="Your future appointments and their status."
-      :appointments="appointmentStore.upcoming"
+      :title="isTeacher ? 'Upcoming student appointments' : 'Upcoming'"
+      :description="
+        isTeacher
+          ? 'Future lessons students have booked with you.'
+          : 'Your future appointments and their status.'
+      "
+      :appointments="upcomingAppointments"
       :timezone="timezone"
-      :loading="appointmentStore.loading"
+      :loading="appointmentsLoading"
       :error="appointmentStore.error"
-      empty-message="No upcoming appointments. Book a lesson to see it listed here."
+      :empty-message="
+        isTeacher
+          ? 'No students have booked an upcoming lesson with you.'
+          : 'No upcoming appointments. Book a lesson to see it listed here.'
+      "
       :show-calendar-icon="true"
-      :allow-cancellation="true"
+      :allow-cancellation="!isTeacher"
       :saving="appointmentStore.saving"
       :cancelling-id="cancellingId"
+      :show-student-name="isTeacher"
       @cancel="cancelAppointment"
     />
 
     <AppointmentList
       title="Past"
-      description="Your completed and previous appointments."
-      :appointments="appointmentStore.past"
+      :description="
+        isTeacher ? 'Previous lessons with students.' : 'Your completed and previous appointments.'
+      "
+      :appointments="pastAppointments"
       :timezone="timezone"
-      :loading="appointmentStore.loading"
+      :loading="appointmentsLoading"
       :error="appointmentStore.error"
       empty-message="No past appointments yet."
       :show-calendar-icon="false"
       :allow-cancellation="false"
       :saving="appointmentStore.saving"
       :cancelling-id="cancellingId"
+      :show-student-name="isTeacher"
     />
   </div>
 </template>
