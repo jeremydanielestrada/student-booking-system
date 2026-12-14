@@ -1,13 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import {
-  CalendarDays,
-  CalendarPlus,
-  ClipboardList,
-  Clock3,
-  LayoutDashboard,
-  X,
-} from '@lucide/vue'
+import { CalendarDays, CalendarPlus, ClipboardList, Clock3, LayoutDashboard, X } from '@lucide/vue'
 import { RouterLink, useRoute } from 'vue-router'
 import type { RouteLocationRaw } from 'vue-router'
 import { Button } from '@/components/ui/button'
@@ -118,7 +111,7 @@ function isActive(item: NavigationItem): boolean {
         :aria-current="isActive(item) ? 'page' : undefined"
         :class="
           cn(
-            'flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-smooth hover:bg-accent hover:text-accent-foreground',
+            'flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-smooth hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
             isActive(item) && 'bg-accent text-accent-foreground',
           )
         "
@@ -136,7 +129,7 @@ function isActive(item: NavigationItem): boolean {
       <p class="text-sm font-medium text-foreground">Need a lesson?</p>
       <RouterLink
         :to="{ name: 'booking' }"
-        class="mt-2 inline-flex text-sm font-medium text-foreground underline-offset-4 transition-smooth hover:underline"
+        class="mt-2 inline-flex rounded-sm text-sm font-medium text-foreground underline-offset-4 transition-smooth hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         @click="emit('navigate')"
       >
         Book a lesson

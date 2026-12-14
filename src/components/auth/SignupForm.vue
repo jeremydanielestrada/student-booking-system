@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { toast } from 'vue-sonner'
 import AuthForm from '@/components/auth/AuthForm.vue'
 import type { AuthCredentials } from '@/components/auth/AuthForm.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -20,7 +21,11 @@ async function signUp(credentials: AuthCredentials): Promise<void> {
   if (result === 'signed-in') {
     await router.replace({ name: 'dashboard' })
   } else if (result === 'confirmation-required') {
-    successMessage.value = 'Check your email for a confirmation link to finish creating your account.'
+    successMessage.value =
+      'Check your email for a confirmation link to finish creating your account.'
+    toast.success(successMessage.value)
+  } else {
+    toast.error(authStore.error || 'Unable to create your account.')
   }
 }
 </script>

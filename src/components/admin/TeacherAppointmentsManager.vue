@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from '@/components/ui/native-select'
+import { Skeleton } from '@/components/ui/skeleton'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import TeacherAppointmentCard from '@/components/admin/TeacherAppointmentCard.vue'
 import { useAppointmentStore, type TeacherAppointmentUpdate } from '@/stores/appointments'
 import { useProfileStore } from '@/stores/profile'
@@ -55,7 +54,11 @@ async function updateAppointment(
   appointmentId: string,
   updates: TeacherAppointmentUpdate,
 ): Promise<void> {
-  await appointmentStore.updateForTeacher(appointmentId, updates)
+  if (await appointmentStore.updateForTeacher(appointmentId, updates)) {
+    toast.success(updates.status ? `Appointment ${updates.status}.` : 'Appointment details saved.')
+  } else {
+    toast.error(appointmentStore.error || 'Unable to update this appointment.')
+  }
 }
 
 async function refresh(): Promise<void> {
@@ -97,9 +100,15 @@ async function refresh(): Promise<void> {
     <p v-if="appointmentStore.error" role="alert" class="text-sm text-destructive">
       {{ appointmentStore.error }}
     </p>
-    <p v-if="appointmentStore.allLoading" role="status" class="text-sm text-muted-foreground">
-      Loading appointments…
-    </p>
+    <div
+      v-if="appointmentStore.allLoading"
+      role="status"
+      aria-label="Loading appointments"
+      class="space-y-4"
+    >
+      <Skeleton class="h-64 w-full" />
+      <Skeleton class="h-64 w-full" />
+    </div>
     <div v-else-if="filteredAppointments.length" class="space-y-4">
       <TeacherAppointmentCard
         v-for="appointment in filteredAppointments"

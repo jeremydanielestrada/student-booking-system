@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { BookingSlot } from '@/composables/useBookingSlots'
 
 defineProps<{
@@ -23,9 +24,14 @@ const emit = defineEmits<{
       <CardDescription>{{ selectedDateLabel }}</CardDescription>
     </CardHeader>
     <CardContent>
-      <p v-if="loading" role="status" class="py-4 text-sm text-muted-foreground">
-        Checking availability…
-      </p>
+      <div
+        v-if="loading"
+        role="status"
+        aria-label="Checking availability"
+        class="grid grid-cols-2 gap-3 py-4 sm:grid-cols-3 lg:grid-cols-2"
+      >
+        <Skeleton v-for="index in 4" :key="index" class="h-10 w-full" />
+      </div>
       <p v-else-if="error" class="py-4 text-sm text-muted-foreground">
         Available times could not be loaded.
       </p>

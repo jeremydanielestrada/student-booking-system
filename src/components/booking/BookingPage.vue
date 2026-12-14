@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import type { DateValue } from 'reka-ui'
 import { useRouter } from 'vue-router'
+import { toast } from 'vue-sonner'
 import AvailableTimeSlots from '@/components/booking/AvailableTimeSlots.vue'
 import BookingCalendar from '@/components/booking/BookingCalendar.vue'
 import BookingConfirmationDialog from '@/components/booking/BookingConfirmationDialog.vue'
@@ -75,20 +76,29 @@ async function confirmBooking(details: Pick<BookingDetails, 'topic' | 'notes'>):
 
   if (result === 'conflict') {
     bookingFeedback.value = appointmentStore.error
+    toast.error(appointmentStore.error || 'That time was just booked. Please choose another slot.')
     setDialogOpen(false)
     await refreshSlots()
     return
   }
 
-  if (result === 'error') return
+  if (result === 'error') {
+    toast.error(appointmentStore.error || 'Unable to book this lesson.')
+    return
+  }
 
   setDialogOpen(false)
   await router.replace({ name: 'appointments' })
 }
 
 onMounted(() => {
-  void initialize()
+  void initializeBookingPage()
 })
+
+async function initializeBookingPage(): Promise<void> {
+  await initialize()
+  if (error.value) toast.error(error.value)
+}
 </script>
 
 <template>

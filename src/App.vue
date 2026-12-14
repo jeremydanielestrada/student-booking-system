@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RouterView } from 'vue-router'
 import { useTheme } from '@/composables/useTheme'
+import { Toaster } from '@/components/ui/sonner'
 
 useTheme().initializeTheme()
 </script>
@@ -11,4 +12,5 @@ useTheme().initializeTheme()
       <component :is="Component" />
     </Transition>
   </RouterView>
+  <Toaster position="top-right" rich-colors close-button />
 </template>

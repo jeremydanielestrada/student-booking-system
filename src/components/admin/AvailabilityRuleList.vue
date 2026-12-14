@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { AvailabilityRule } from '@/stores/availability'
 
 defineProps<{
   rules: AvailabilityRule[]
   saving: boolean
+  loading: boolean
+  loadFailed: boolean
 }>()
 
 const emit = defineEmits<{
@@ -26,16 +29,23 @@ function formatTime(value: string): string {
 </script>
 
 <template>
-  <div v-if="rules.length" class="space-y-3">
+  <div v-if="loading" role="status" aria-label="Loading weekly availability" class="space-y-3">
+    <Skeleton class="h-20 w-full" />
+    <Skeleton class="h-20 w-full" />
+  </div>
+  <Card v-else-if="loadFailed" class="border-border/70 bg-card">
+    <CardContent class="py-8 text-center text-sm text-muted-foreground">
+      Weekly availability could not be loaded.
+    </CardContent>
+  </Card>
+  <div v-else-if="rules.length" class="space-y-3">
     <Card
       v-for="rule in rules"
       :key="rule.id"
       class="border-border/70 bg-card shadow-sm"
       :class="{ 'opacity-60': !rule.is_active }"
     >
-      <CardContent
-        class="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between"
-      >
+      <CardContent class="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p class="font-medium text-foreground">{{ dayNames[rule.day_of_week] }}</p>
           <p class="mt-1 text-sm text-muted-foreground">

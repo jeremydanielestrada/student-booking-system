@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { toast } from 'vue-sonner'
 import AppointmentList from '@/components/appointments/AppointmentList.vue'
 import { useAppointmentStore } from '@/stores/appointments'
 import { useProfileStore } from '@/stores/profile'
@@ -38,16 +39,23 @@ const appointmentsLoading = computed(() =>
 async function loadAppointments(): Promise<void> {
   if (!profileStore.profile) await profileStore.fetchMine()
   if (isTeacher.value) {
-    await appointmentStore.fetchAll()
+    if (!(await appointmentStore.fetchAll())) {
+      toast.error(appointmentStore.error || 'Unable to load appointments.')
+    }
     return
   }
   await appointmentStore.fetchMine()
+  if (appointmentStore.error) toast.error(appointmentStore.error)
 }
 
 async function cancelAppointment(appointmentId: string): Promise<void> {
   cancellingId.value = appointmentId
   try {
-    await appointmentStore.cancel(appointmentId)
+    if (await appointmentStore.cancel(appointmentId)) {
+      toast.success('Appointment cancelled.')
+    } else {
+      toast.error(appointmentStore.error || 'Unable to cancel this appointment.')
+    }
   } finally {
     cancellingId.value = null
   }

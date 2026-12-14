@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
+import { toast } from 'vue-sonner'
 import { CalendarDays, Clock3 } from '@lucide/vue'
 import { Card, CardContent } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import AppointmentStatusBadge from '@/components/appointments/AppointmentStatusBadge.vue'
 import { useAppointmentStore } from '@/stores/appointments'
 import { useProfileStore } from '@/stores/profile'
@@ -23,8 +25,13 @@ function formatAppointmentRange(startAt: string, endAt: string): string {
 }
 
 onMounted(() => {
-  void appointmentStore.fetchMine()
+  void loadAppointments()
 })
+
+async function loadAppointments(): Promise<void> {
+  await appointmentStore.fetchMine()
+  if (appointmentStore.error) toast.error(appointmentStore.error)
+}
 </script>
 
 <template>
@@ -37,9 +44,16 @@ onMounted(() => {
     </div>
     <Card class="border-border/70 bg-card shadow-sm">
       <CardContent class="px-6 py-5">
-        <p v-if="appointmentStore.loading" role="status" class="py-5 text-sm text-muted-foreground">
-          Loading your appointments…
-        </p>
+        <div
+          v-if="appointmentStore.loading"
+          role="status"
+          aria-label="Loading your appointments"
+          class="space-y-3 py-5"
+        >
+          <Skeleton class="h-5 w-2/3" />
+          <Skeleton class="h-4 w-1/2" />
+          <Skeleton class="h-4 w-1/3" />
+        </div>
         <p v-else-if="appointmentStore.error" role="alert" class="py-5 text-sm text-destructive">
           {{ appointmentStore.error }}
         </p>

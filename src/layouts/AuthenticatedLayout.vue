@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Menu, Moon, Sun, X } from '@lucide/vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
+import { toast } from 'vue-sonner'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar.vue'
@@ -75,7 +76,10 @@ const userInitial = computed(() => userName.value.charAt(0).toUpperCase() || 'S'
 async function signOut(): Promise<void> {
   if (await authStore.signOut()) {
     await router.replace({ name: 'login' })
+    return
   }
+
+  toast.error(authStore.error || 'Unable to sign out.')
 }
 </script>
 
@@ -150,7 +154,7 @@ async function signOut(): Promise<void> {
               <div class="hidden max-w-56 text-right sm:block">
                 <p class="truncate text-sm font-medium text-foreground">{{ userName }}</p>
                 <p class="truncate text-xs text-muted-foreground">
-                  {{  userRole }}
+                  {{ userRole }}
                 </p>
               </div>
             </div>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { parseDateTime } from '@internationalized/date'
+import { toast } from 'vue-sonner'
+import { Button } from '@/components/ui/button'
 import TimeOffConflictDialog from '@/components/admin/TimeOffConflictDialog.vue'
 import TimeOffForm from '@/components/admin/TimeOffForm.vue'
 import TimeOffRangeList from '@/components/admin/TimeOffRangeList.vue'
@@ -13,6 +15,7 @@ const timeOffStore = useTimeOffStore()
 const appointmentStore = useAppointmentStore()
 const resetSignal = ref(0)
 const ready = ref(false)
+const timeOffLoadFailed = ref(false)
 const appointmentCheckError = ref<string | null>(null)
 const conflictDialogOpen = ref(false)
 const conflicts = ref<TeacherAppointment[]>([])
@@ -29,13 +32,17 @@ async function initialize(): Promise<void> {
   if (!profileStore.profile) await profileStore.fetchMine()
   if (!profileStore.profile) {
     timeOffStore.error = profileStore.error || 'Unable to load the teacher timezone.'
+    timeOffLoadFailed.value = true
+    toast.error(timeOffStore.error)
     return
   }
 
-  const [, appointmentsLoaded] = await Promise.all([
+  const [timeOffLoaded, appointmentsLoaded] = await Promise.all([
     timeOffStore.fetchAll(),
     appointmentStore.fetchAll(),
   ])
+  timeOffLoadFailed.value = !timeOffLoaded
+  if (!timeOffLoaded) toast.error(timeOffStore.error || 'Unable to load blocked times.')
   if (!appointmentsLoaded) {
     appointmentCheckError.value =
       appointmentStore.error || 'Existing appointments could not be checked for conflicts.'
@@ -56,6 +63,7 @@ async function addRange(range: {
         appointmentStore.error || 'Existing appointments could not be checked for conflicts.'
       timeOffStore.error =
         'Time off was not added because appointment conflicts could not be checked.'
+      toast.error(timeOffStore.error)
       return
     }
     appointmentCheckError.value = null
@@ -99,12 +107,24 @@ async function addRange(range: {
 
 async function saveTimeOff(input: TimeOffInput): Promise<void> {
   const added = await timeOffStore.add(input)
-  if (!added) return
+  if (!added) {
+    toast.error(timeOffStore.error || 'Unable to add this blocked range.')
+    return
+  }
 
   resetSignal.value += 1
   conflictDialogOpen.value = false
   pendingTimeOff.value = null
   conflicts.value = []
+  toast.success('Time off added.')
+}
+
+async function removeTimeOff(entryId: string): Promise<void> {
+  if (await timeOffStore.remove(entryId)) {
+    toast.success('Time off removed.')
+  } else {
+    toast.error(timeOffStore.error || 'Unable to remove this blocked range.')
+  }
 }
 
 async function confirmTimeOff(): Promise<void> {
@@ -133,16 +153,22 @@ function closeConflictDialog(open: boolean): void {
     <p v-if="timeOffStore.error" role="alert" class="text-sm text-destructive">
       {{ timeOffStore.error }}
     </p>
-    <p
-      v-if="profileStore.loading || timeOffStore.loading"
-      role="status"
-      class="text-sm text-muted-foreground"
-    >
-      Loading blocked ranges…
+    <p v-if="profileStore.loading" role="status" class="text-sm text-muted-foreground">
+      Loading teacher profile…
     </p>
     <p v-if="appointmentCheckError" role="alert" class="text-sm text-destructive">
       {{ appointmentCheckError }} Time off will not cancel existing appointments.
     </p>
+    <Button
+      v-if="timeOffLoadFailed"
+      type="button"
+      variant="outline"
+      class="transition-smooth"
+      :disabled="timeOffStore.loading"
+      @click="initialize"
+    >
+      Retry loading blocked times
+    </Button>
 
     <TimeOffForm
       :saving="timeOffStore.saving"
@@ -155,7 +181,9 @@ function closeConflictDialog(open: boolean): void {
       :entries="timeOffStore.entries"
       :timezone="timezone"
       :saving="timeOffStore.saving"
-      @remove="timeOffStore.remove"
+      :loading="timeOffStore.loading"
+      :load-failed="timeOffLoadFailed"
+      @remove="removeTimeOff"
     />
     <TimeOffConflictDialog
       :open="conflictDialogOpen"

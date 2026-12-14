@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { CalendarDays, Clock3 } from '@lucide/vue'
 import AppointmentStatusBadge from '@/components/appointments/AppointmentStatusBadge.vue'
 import type { Appointment } from '@/stores/appointments'
@@ -46,7 +47,10 @@ function formatTimeRange(startAt: string, endAt: string, timezone: string): stri
       <p class="mt-1 text-sm text-muted-foreground">{{ description }}</p>
     </div>
 
-    <p v-if="loading" role="status" class="text-sm text-muted-foreground">Loading appointments…</p>
+    <div v-if="loading" role="status" aria-label="Loading appointments" class="space-y-3">
+      <Skeleton class="h-24 w-full" />
+      <Skeleton class="h-24 w-full" />
+    </div>
     <p v-else-if="error" class="text-sm text-muted-foreground">
       {{ title }} appointments are unavailable.
     </p>
@@ -88,7 +92,7 @@ function formatTimeRange(startAt: string, endAt: string, timezone: string): stri
               :href="appointment.meeting_url"
               target="_blank"
               rel="noopener noreferrer"
-              class="text-sm font-medium text-foreground underline-offset-4 transition-smooth hover:underline"
+              class="rounded-sm text-sm font-medium text-foreground underline-offset-4 transition-smooth hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               Join meeting
             </a>

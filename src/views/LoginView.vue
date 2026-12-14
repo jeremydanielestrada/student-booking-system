@@ -16,7 +16,7 @@ import AuthLayout from '@/components/auth/AuthLayout.vue'
       New to Student Booking?
       <RouterLink
         to="/signup"
-        class="font-medium text-foreground underline-offset-4 transition-smooth hover:underline"
+        class="rounded-sm font-medium text-foreground underline-offset-4 transition-smooth hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         Create an account
       </RouterLink>
