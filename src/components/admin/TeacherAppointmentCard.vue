@@ -19,6 +19,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   update: [updates: TeacherAppointmentUpdate]
+  delete: [appointmentId: string]
 }>()
 
 const meetingUrl = ref('')
@@ -153,6 +154,16 @@ function update(status?: TeacherAppointmentUpdate['status']): void {
             @click="update('completed')"
           >
             Complete
+          </Button>
+          <Button
+            v-if="appointment.status === 'cancelled'"
+            type="button"
+            variant="destructive"
+            class="transition-smooth"
+            :disabled="saving"
+            @click="emit('delete', appointment.id)"
+          >
+            Delete
           </Button>
         </div>
         <p v-if="validationError" role="alert" class="text-sm text-destructive md:col-span-2">

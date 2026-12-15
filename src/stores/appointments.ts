@@ -202,7 +202,6 @@ export const useAppointmentStore = defineStore('appointments', () => {
         .from('appointments')
         .delete()
         .eq('id', appointmentId)
-        .eq('student_id', userId)
         .eq('status', 'cancelled')
         .select('id')
         .maybeSingle()
@@ -213,11 +212,14 @@ export const useAppointmentStore = defineStore('appointments', () => {
       }
 
       if (!data) {
-        error.value = 'Only your cancelled appointments can be deleted. Refresh and try again.'
+        error.value = 'This cancelled appointment can no longer be deleted. Refresh and try again.'
         return false
       }
 
       appointments.value = appointments.value.filter(
+        (appointment) => appointment.id !== appointmentId,
+      )
+      allAppointments.value = allAppointments.value.filter(
         (appointment) => appointment.id !== appointmentId,
       )
       return true

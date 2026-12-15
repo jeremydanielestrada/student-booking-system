@@ -2,6 +2,14 @@
 import { computed, onMounted, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -18,6 +26,8 @@ const profileStore = useProfileStore()
 const statusFilter = ref<StatusFilter>('all')
 const fromDate = ref('')
 const toDate = ref('')
+const appointmentPendingDeletionId = ref<string | null>(null)
+const deletingId = ref<string | null>(null)
 const timezone = computed(
   () => profileStore.profile?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
 )
@@ -44,6 +54,11 @@ const filteredAppointments = computed(() =>
     return true
   }),
 )
+const pendingDeletion = computed(() =>
+  appointmentStore.allAppointments.find(
+    (appointment) => appointment.id === appointmentPendingDeletionId.value,
+  ),
+)
 
 onMounted(() => {
   if (!profileStore.profile) void profileStore.fetchMine()
@@ -59,6 +74,32 @@ async function updateAppointment(
   } else {
     toast.error(appointmentStore.error || 'Unable to update this appointment.')
   }
+}
+
+function requestDelete(appointmentId: string): void {
+  appointmentStore.clearError()
+  appointmentPendingDeletionId.value = appointmentId
+}
+
+function closeDeleteDialog(open: boolean): void {
+  if (!open && !deletingId.value) {
+    appointmentPendingDeletionId.value = null
+    appointmentStore.clearError()
+  }
+}
+
+async function deleteCancelledAppointment(): Promise<void> {
+  const appointmentId = appointmentPendingDeletionId.value
+  if (!appointmentId) return
+
+  deletingId.value = appointmentId
+  if (await appointmentStore.deleteCancelled(appointmentId)) {
+    appointmentPendingDeletionId.value = null
+    toast.success('Cancelled appointment deleted.')
+  } else {
+    toast.error(appointmentStore.error || 'Unable to delete this cancelled appointment.')
+  }
+  deletingId.value = null
 }
 
 async function refresh(): Promise<void> {
@@ -117,6 +158,7 @@ async function refresh(): Promise<void> {
         :timezone="timezone"
         :saving="appointmentStore.saving"
         @update="updateAppointment(appointment.id, $event)"
+        @delete="requestDelete"
       />
     </div>
     <div
@@ -135,5 +177,44 @@ async function refresh(): Promise<void> {
     >
       Retry
     </Button>
+
+    <Dialog
+      :open="appointmentPendingDeletionId !== null"
+      @update:open="closeDeleteDialog"
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Delete cancelled appointment?</DialogTitle>
+          <DialogDescription>
+            This permanently removes
+            {{ pendingDeletion?.topic || 'this lesson' }} from appointment management. This
+            action cannot be undone.
+          </DialogDescription>
+        </DialogHeader>
+        <p v-if="appointmentStore.error" role="alert" class="text-sm text-destructive">
+          {{ appointmentStore.error }}
+        </p>
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            class="transition-smooth"
+            :disabled="deletingId !== null"
+            @click="closeDeleteDialog(false)"
+          >
+            Keep appointment
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            class="transition-smooth"
+            :disabled="deletingId !== null"
+            @click="deleteCancelledAppointment"
+          >
+            {{ deletingId ? 'Deleting…' : 'Delete appointment' }}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
