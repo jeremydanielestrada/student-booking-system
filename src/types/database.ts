@@ -119,6 +119,39 @@ export type Database = {
         }
         Relationships: []
       }
+      teacher_student_notes: {
+        Row: {
+          notes: string
+          student_id: string
+          teacher_id: string
+        }
+        Insert: {
+          notes?: string
+          student_id: string
+          teacher_id: string
+        }
+        Update: {
+          notes?: string
+          student_id?: string
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'teacher_student_notes_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'teacher_student_notes_teacher_id_fkey'
+            columns: ['teacher_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       time_off: {
         Row: {
           created_at: string

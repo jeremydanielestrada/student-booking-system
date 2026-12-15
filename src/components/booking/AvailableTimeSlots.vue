@@ -38,7 +38,10 @@ const emit = defineEmits<{
       <div v-else-if="slots.length === 0" class="py-4 text-sm leading-6 text-muted-foreground">
         No available times on this date. Try another day.
       </div>
-      <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
+      <div
+        v-else
+        class="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-2"
+      >
         <Button
           v-for="slot in slots"
           :key="slot.startAt"

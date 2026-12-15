@@ -52,18 +52,19 @@ export const useAppointmentStore = defineStore('appointments', () => {
   const upcoming = computed(() =>
     appointments.value.filter(
       (appointment) =>
-        appointment.status !== 'completed' && Date.parse(appointment.start_at) >= Date.now(),
+        (appointment.status === 'pending' || appointment.status === 'confirmed') &&
+        Date.parse(appointment.start_at) >= Date.now(),
     ),
   )
   const past = computed(() =>
     appointments.value
       .filter(
         (appointment) =>
-          appointment.status === 'completed' || Date.parse(appointment.start_at) < Date.now(),
+          appointment.status !== 'cancelled' &&
+          (appointment.status === 'completed' || Date.parse(appointment.start_at) < Date.now()),
       )
       .sort((a, b) => b.start_at.localeCompare(a.start_at)),
   )
-
   async function fetchMine(): Promise<void> {
     appointments.value = []
     error.value = null
@@ -186,6 +187,51 @@ export const useAppointmentStore = defineStore('appointments', () => {
     }
   }
 
+  async function deleteCancelled(appointmentId: string): Promise<boolean> {
+    error.value = null
+    saving.value = true
+
+    try {
+      const userId = useAuthStore().session?.user.id
+      if (!userId) {
+        error.value = 'Sign in before deleting a cancelled appointment.'
+        return false
+      }
+
+      const { data, error: deleteError } = await supabase
+        .from('appointments')
+        .delete()
+        .eq('id', appointmentId)
+        .eq('student_id', userId)
+        .eq('status', 'cancelled')
+        .select('id')
+        .maybeSingle()
+
+      if (deleteError) {
+        error.value = deleteError.message
+        return false
+      }
+
+      if (!data) {
+        error.value = 'Only your cancelled appointments can be deleted. Refresh and try again.'
+        return false
+      }
+
+      appointments.value = appointments.value.filter(
+        (appointment) => appointment.id !== appointmentId,
+      )
+      return true
+    } catch (caughtError: unknown) {
+      error.value =
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Unable to delete this cancelled appointment.'
+      return false
+    } finally {
+      saving.value = false
+    }
+  }
+
   async function fetchAll(): Promise<boolean> {
     allLoading.value = true
     error.value = null
@@ -277,6 +323,7 @@ export const useAppointmentStore = defineStore('appointments', () => {
     updateForTeacher,
     book,
     cancel,
+    deleteCancelled,
     clearError,
   }
 })

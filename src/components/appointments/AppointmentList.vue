@@ -16,13 +16,16 @@ defineProps<{
   emptyMessage: string
   showCalendarIcon: boolean
   allowCancellation: boolean
+  allowDeletion?: boolean
   saving: boolean
   cancellingId: string | null
+  deletingId?: string | null
   showStudentName?: boolean
 }>()
 
 const emit = defineEmits<{
   cancel: [appointmentId: string]
+  delete: [appointmentId: string]
 }>()
 
 function formatTimeRange(startAt: string, endAt: string, timezone: string): string {
@@ -108,6 +111,16 @@ function formatTimeRange(startAt: string, endAt: string, timezone: string): stri
               @click="emit('cancel', appointment.id)"
             >
               {{ cancellingId === appointment.id ? 'Cancelling…' : 'Cancel' }}
+            </Button>
+            <Button
+              v-if="allowDeletion && appointment.status === 'cancelled'"
+              type="button"
+              variant="destructive"
+              class="transition-smooth"
+              :disabled="saving || deletingId === appointment.id"
+              @click="emit('delete', appointment.id)"
+            >
+              {{ deletingId === appointment.id ? 'Deleting…' : 'Delete' }}
             </Button>
           </div>
         </CardContent>

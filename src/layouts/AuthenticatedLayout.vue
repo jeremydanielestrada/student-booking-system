@@ -3,9 +3,9 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Menu, Moon, Sun, X } from '@lucide/vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar.vue'
+import UserMenu from '@/components/layout/UserMenu.vue'
 import { useTheme } from '@/composables/useTheme'
 import { useProfileStore } from '@/stores/profile'
 import { useAuthStore } from '@/stores/auth'
@@ -142,22 +142,14 @@ async function signOut(): Promise<void> {
           </div>
 
           <div class="flex shrink-0 items-center gap-2 sm:gap-3">
-            <div class="flex items-center gap-2">
-              <Avatar class="size-9 border border-border">
-                <AvatarImage
-                  v-if="profileStore.profile?.avatar_url"
-                  :src="profileStore.profile?.avatar_url ?? ''"
-                  :alt="`${userName}'s profile picture`"
-                />
-                <AvatarFallback>{{ userInitial }}</AvatarFallback>
-              </Avatar>
-              <div class="hidden max-w-56 text-right sm:block">
-                <p class="truncate text-sm font-medium text-foreground">{{ userName }}</p>
-                <p class="truncate text-xs text-muted-foreground">
-                  {{ userRole }}
-                </p>
-              </div>
-            </div>
+            <UserMenu
+              :avatar-url="profileStore.profile?.avatar_url ?? null"
+              :name="userName"
+              :role="userRole"
+              :initial="userInitial"
+              :signing-out="authStore.loading"
+              @sign-out="signOut"
+            />
 
             <Button
               type="button"
@@ -170,16 +162,6 @@ async function signOut(): Promise<void> {
             >
               <Sun v-if="theme === 'dark'" class="size-4" aria-hidden="true" />
               <Moon v-else class="size-4" aria-hidden="true" />
-            </Button>
-
-            <Button
-              type="button"
-              variant="outline"
-              class="transition-smooth"
-              :disabled="authStore.loading"
-              @click="signOut"
-            >
-              {{ authStore.loading ? 'Signing out…' : 'Sign out' }}
             </Button>
           </div>
         </div>

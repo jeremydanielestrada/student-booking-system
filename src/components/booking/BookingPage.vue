@@ -6,7 +6,7 @@ import { toast } from 'vue-sonner'
 import AvailableTimeSlots from '@/components/booking/AvailableTimeSlots.vue'
 import BookingCalendar from '@/components/booking/BookingCalendar.vue'
 import BookingConfirmationDialog from '@/components/booking/BookingConfirmationDialog.vue'
-import { BOOKING_SLOT_DURATION_MINUTES } from '@/lib/constants'
+import ClassDurationSelector from '@/components/booking/ClassDurationSelector.vue'
 import { useBookingSlots, type BookingSlot } from '@/composables/useBookingSlots'
 import { useAppointmentStore, type BookingDetails } from '@/stores/appointments'
 
@@ -15,6 +15,7 @@ const router = useRouter()
 const {
   selectedDate,
   visibleMonth,
+  durationMinutes,
   minimumDate,
   timeZone,
   timeOffError,
@@ -24,6 +25,7 @@ const {
   initialize,
   selectDate,
   setVisibleMonth,
+  setDurationMinutes,
   refreshSlots,
   getTimeOffReasons,
   getAvailableSlotCount,
@@ -116,6 +118,11 @@ async function initializeBookingPage(): Promise<void> {
     </p>
     <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
 
+    <ClassDurationSelector
+      :model-value="durationMinutes"
+      @update:model-value="setDurationMinutes"
+    />
+
     <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]">
       <BookingCalendar
         :date="selectedDate"
@@ -133,7 +140,7 @@ async function initializeBookingPage(): Promise<void> {
         :selected-date-label="selectedDateLabel"
         :loading="loading"
         :error="error"
-        :duration-minutes="BOOKING_SLOT_DURATION_MINUTES"
+        :duration-minutes="durationMinutes"
         @select="chooseSlot"
       />
     </div>

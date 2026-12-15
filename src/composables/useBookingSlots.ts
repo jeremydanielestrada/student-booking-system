@@ -1,7 +1,11 @@
 import { computed, ref } from 'vue'
 import { parseDate, parseDateTime, today } from '@internationalized/date'
 import type { DateValue } from 'reka-ui'
-import { BOOKING_SLOT_DURATION_MINUTES } from '@/lib/constants'
+import {
+  BOOKING_DURATIONS_MINUTES,
+  MAX_BOOKING_DURATION_MINUTES,
+  type BookingDurationMinutes,
+} from '@/lib/constants'
 import { useAvailabilityStore, type BusyRange } from '@/stores/availability'
 import { useProfileStore } from '@/stores/profile'
 import { useTimeOffStore } from '@/stores/timeOff'
@@ -18,6 +22,7 @@ export function useBookingSlots() {
   const timeOffStore = useTimeOffStore()
   const selectedDate = ref<DateValue>()
   const visibleMonth = ref<DateValue>()
+  const durationMinutes = ref<BookingDurationMinutes>(BOOKING_DURATIONS_MINUTES[0])
   const slots = ref<BookingSlot[]>([])
   const availableSlotCountsByDate = ref<Record<string, number>>({})
   const loading = ref(false)
@@ -110,6 +115,13 @@ export function useBookingSlots() {
     await refreshSlots()
   }
 
+  async function setDurationMinutes(duration: BookingDurationMinutes): Promise<void> {
+    if (durationMinutes.value === duration) return
+
+    durationMinutes.value = duration
+    await refreshSlots()
+  }
+
   function getTimeOffReasons(date: DateValue): string[] {
     return timeOffReasonsByDate.value.get(date.toString()) ?? []
   }
@@ -125,12 +137,13 @@ export function useBookingSlots() {
 
     const timezone = timeZone.value
     const teacherTimezone = availabilityStore.teacherTimezone
+    const duration = durationMinutes.value
     const monthStart = month.set({ day: 1 })
     const firstDate = monthStart.add({ days: -7 })
     const endDate = monthStart.add({ months: 1 }).add({ days: 7 })
     const rangeStart = parseDateTime(`${firstDate.toString()}T00:00:00`).toDate(timezone)
     const rangeEnd = parseDateTime(`${endDate.toString()}T00:00:00`).toDate(timezone)
-    const busyRangeEnd = new Date(rangeEnd.getTime() + BOOKING_SLOT_DURATION_MINUTES * 60_000)
+    const busyRangeEnd = new Date(rangeEnd.getTime() + MAX_BOOKING_DURATION_MINUTES * 60_000)
     const selectedDateStart = selectedDate.value
       ? parseDateTime(`${selectedDate.value.toString()}T00:00:00`).toDate(timezone)
       : null
@@ -166,6 +179,7 @@ export function useBookingSlots() {
         busyRanges,
         timezone,
         teacherTimezone,
+        duration,
       )
       const slotCounts: Record<string, number> = {}
       for (const slot of availableSlots) {
@@ -202,8 +216,9 @@ export function useBookingSlots() {
     busyRanges: BusyRange[],
     timezone: string,
     teacherTimezone: string,
+    durationMinutes: BookingDurationMinutes,
   ): BookingSlot[] {
-    const duration = BOOKING_SLOT_DURATION_MINUTES * 60_000
+    const duration = durationMinutes * 60_000
     const now = Date.now()
     const formatter = new Intl.DateTimeFormat(undefined, {
       timeStyle: 'short',
@@ -285,6 +300,7 @@ export function useBookingSlots() {
   return {
     selectedDate,
     visibleMonth,
+    durationMinutes,
     minimumDate,
     timeZone,
     timeOffError,
@@ -294,6 +310,7 @@ export function useBookingSlots() {
     initialize,
     selectDate,
     setVisibleMonth,
+    setDurationMinutes,
     refreshSlots,
     getTimeOffReasons,
     getAvailableSlotCount,
