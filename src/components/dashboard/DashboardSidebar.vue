@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { CalendarDays, CalendarPlus, ClipboardList, Clock3, LayoutDashboard, X } from '@lucide/vue'
+import {
+  CalendarDays,
+  CalendarPlus,
+  CalendarRange,
+  ClipboardList,
+  Clock3,
+  LayoutDashboard,
+  UsersRound,
+  X,
+} from '@lucide/vue'
 import { RouterLink, useRoute } from 'vue-router'
 import type { RouteLocationRaw } from 'vue-router'
 import { Button } from '@/components/ui/button'
@@ -36,10 +45,16 @@ const studentNavigationItems: NavigationItem[] = [
 ]
 const teacherNavigationItems: NavigationItem[] = [
   {
+    label: 'Students',
+    to: { name: 'teacher-students' },
+    routeName: 'teacher-students',
+    icon: UsersRound,
+  },
+  {
     label: 'Weekly availability',
     to: { name: 'teacher-availability' },
     routeName: 'teacher-availability',
-    icon: CalendarDays,
+    icon: CalendarRange,
   },
   {
     label: 'Time off',
@@ -79,12 +94,11 @@ function isActive(item: NavigationItem): boolean {
         class="inline-flex items-center gap-3 rounded-md text-foreground transition-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         @click="emit('navigate')"
       >
-        <span
-          class="grid size-10 place-items-center rounded-xl bg-primary text-lg font-bold text-primary-foreground"
-          aria-hidden="true"
-        >
-          S
-        </span>
+        <img
+          src="/logo/booking-logo-transparent.png"
+          alt=""
+          class="h-10 w-14 shrink-0 object-contain"
+        />
         <span class="text-lg font-semibold tracking-tight">Student Booking</span>
       </RouterLink>
 

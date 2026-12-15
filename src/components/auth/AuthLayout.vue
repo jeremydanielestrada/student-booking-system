@@ -22,12 +22,11 @@ const { theme, toggleTheme } = useTheme()
         to="/login"
         class="inline-flex items-center gap-3 rounded-md text-foreground transition-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <span
-          class="grid size-10 place-items-center rounded-xl bg-primary text-lg font-bold text-primary-foreground"
-          aria-hidden="true"
-        >
-          S
-        </span>
+        <img
+          src="/logo/booking-logo-transparent.png"
+          alt=""
+          class="h-10 w-14 shrink-0 object-contain"
+        />
         <span class="text-lg font-semibold tracking-tight">Student Booking</span>
       </RouterLink>
 

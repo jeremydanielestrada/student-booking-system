@@ -33,16 +33,17 @@ function getDayAriaLabel(date: DateValue): string {
 
 <template>
   <Card class="border-border/70 bg-card shadow-sm">
-    <CardHeader>
+    <CardHeader class="px-2 min-[360px]:px-3 sm:px-6">
       <CardTitle>Choose a date</CardTitle>
       <CardDescription>Select a day to see available lesson times.</CardDescription>
     </CardHeader>
-    <CardContent class="flex flex-col items-center gap-3">
+    <CardContent class="flex flex-col items-center gap-3 px-2 min-[360px]:px-3 sm:px-6">
       <p v-if="timeOffError" role="alert" class="max-w-sm text-center text-sm text-destructive">
         Teacher time-off details could not be loaded: {{ timeOffError }}
       </p>
       <TooltipProvider>
         <Calendar
+          class="p-1 min-[360px]:p-2 sm:p-3"
           :model-value="date"
           :placeholder="placeholder"
           :min-value="minimumDate"
@@ -63,7 +64,7 @@ function getDayAriaLabel(date: DateValue): string {
                     <span
                       v-if="getAvailableSlotCount(day) > 0"
                       aria-hidden="true"
-                      class="size-1 rounded-full bg-primary"
+                      class="size-1 rounded-full bg-status-completed"
                     />
                     <span
                       v-if="getTimeOffReasons(day).length"
@@ -89,7 +90,7 @@ function getDayAriaLabel(date: DateValue): string {
       </TooltipProvider>
       <div class="flex flex-wrap justify-center gap-4 text-xs text-muted-foreground">
         <span class="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" class="size-1.5 rounded-full bg-primary" />
+          <span aria-hidden="true" class="size-1.5 rounded-full bg-status-completed" />
           Available slots
         </span>
         <span class="inline-flex items-center gap-1.5">

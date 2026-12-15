@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { Loader2Icon } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -159,10 +160,15 @@ function submitForm(): void {
           type="submit"
           class="w-full transition-smooth cursor-pointer"
           :disabled="props.loading"
+          :aria-busy="props.loading"
         >
-          {{
-            props.loading ? 'Please wait…' : props.mode === 'login' ? 'Sign in' : 'Create account'
-          }}
+          <Loader2Icon v-if="props.loading" class="size-4 animate-spin" aria-hidden="true" />
+          <span v-if="props.loading" class="sr-only">
+            {{ props.mode === 'login' ? 'Signing in…' : 'Creating account…' }}
+          </span>
+          <template v-else>
+            {{ props.mode === 'login' ? 'Sign in' : 'Create account' }}
+          </template>
         </Button>
       </form>
     </CardContent>

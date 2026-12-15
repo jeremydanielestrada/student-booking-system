@@ -74,6 +74,18 @@ const router = createRouter({
           component: () => import('../views/TeacherAppointmentsView.vue'),
           meta: { title: 'Manage appointments', requiresTeacher: true },
         },
+        {
+          path: 'admin/students',
+          name: 'teacher-students',
+          component: () => import('../views/TeacherStudentsView.vue'),
+          meta: { title: 'Students', requiresTeacher: true },
+        },
+        {
+          path: 'admin/students/:studentId',
+          name: 'teacher-student-detail',
+          component: () => import('../views/TeacherStudentDetailView.vue'),
+          meta: { title: 'Student details', requiresTeacher: true },
+        },
       ],
     },
     {
