@@ -19,6 +19,7 @@ const profileStore = useProfileStore()
 const cancellingId = ref<string | null>(null)
 const deletingId = ref<string | null>(null)
 const appointmentPendingDeletionId = ref<string | null>(null)
+const historyTab = ref<'cancelled' | 'past'>('cancelled')
 const isTeacher = computed(() => profileStore.profile?.role === 'teacher')
 const timezone = computed(
   () => profileStore.profile?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -54,10 +55,14 @@ const cancelledAppointments = computed(() => {
     .filter((appointment) => appointment.status === 'cancelled')
     .sort((a, b) => b.start_at.localeCompare(a.start_at))
 })
-const pendingDeletion = computed(() =>
-  cancelledAppointments.value.find(
-    (appointment) => appointment.id === appointmentPendingDeletionId.value,
-  ),
+const pendingDeletion = computed(() => {
+  const appointments = isTeacher.value
+    ? appointmentStore.allAppointments
+    : appointmentStore.appointments
+  return appointments.find((appointment) => appointment.id === appointmentPendingDeletionId.value)
+})
+const historyAppointments = computed(() =>
+  historyTab.value === 'cancelled' ? cancelledAppointments.value : pastAppointments.value,
 )
 const appointmentsLoading = computed(() =>
   isTeacher.value ? appointmentStore.allLoading : appointmentStore.loading,
@@ -100,16 +105,16 @@ function closeDeleteDialog(open: boolean): void {
   }
 }
 
-async function deleteCancelledAppointment(): Promise<void> {
+async function deleteHistoryAppointment(): Promise<void> {
   const appointmentId = appointmentPendingDeletionId.value
   if (!appointmentId) return
 
   deletingId.value = appointmentId
-  if (await appointmentStore.deleteCancelled(appointmentId)) {
+  if (await appointmentStore.deleteAppointment(appointmentId)) {
     appointmentPendingDeletionId.value = null
-    toast.success('Cancelled appointment deleted.')
+    toast.success('Appointment deleted.')
   } else {
-    toast.error(appointmentStore.error || 'Unable to delete this cancelled appointment.')
+    toast.error(appointmentStore.error || 'Unable to delete this appointment.')
   }
   deletingId.value = null
 }
@@ -164,21 +169,48 @@ onMounted(() => {
       @cancel="cancelAppointment"
     />
 
+    <div class="flex flex-wrap gap-2" role="group" aria-label="Appointment history view">
+      <Button
+        type="button"
+        :variant="historyTab === 'cancelled' ? 'default' : 'outline'"
+        :aria-pressed="historyTab === 'cancelled'"
+        class="transition-smooth"
+        @click="historyTab = 'cancelled'"
+      >
+        Cancelled
+      </Button>
+      <Button
+        type="button"
+        :variant="historyTab === 'past' ? 'default' : 'outline'"
+        :aria-pressed="historyTab === 'past'"
+        class="transition-smooth"
+        @click="historyTab = 'past'"
+      >
+        Past
+      </Button>
+    </div>
+
     <AppointmentList
-      title="Cancelled"
+      :title="historyTab === 'cancelled' ? 'Cancelled' : 'Past'"
       :description="
-        isTeacher
-          ? 'Appointments that were cancelled.'
-          : 'Appointments that you or your teacher cancelled.'
+        historyTab === 'cancelled'
+          ? isTeacher
+            ? 'Appointments that were cancelled.'
+            : 'Appointments that you or your teacher cancelled.'
+          : isTeacher
+            ? 'Previous lessons with students.'
+            : 'Your completed and previous appointments.'
       "
-      :appointments="cancelledAppointments"
+      :appointments="historyAppointments"
       :timezone="timezone"
       :loading="appointmentsLoading"
       :error="appointmentStore.error"
-      empty-message="No cancelled appointments."
+      :empty-message="
+        historyTab === 'cancelled' ? 'No cancelled appointments.' : 'No past appointments yet.'
+      "
       :show-calendar-icon="false"
       :allow-cancellation="false"
-      :allow-deletion="true"
+      :allow-deletion="isTeacher"
       :saving="appointmentStore.saving"
       :cancelling-id="cancellingId"
       :deleting-id="deletingId"
@@ -186,34 +218,14 @@ onMounted(() => {
       @delete="requestDelete"
     />
 
-    <AppointmentList
-      title="Past"
-      :description="
-        isTeacher ? 'Previous lessons with students.' : 'Your completed and previous appointments.'
-      "
-      :appointments="pastAppointments"
-      :timezone="timezone"
-      :loading="appointmentsLoading"
-      :error="appointmentStore.error"
-      empty-message="No past appointments yet."
-      :show-calendar-icon="false"
-      :allow-cancellation="false"
-      :saving="appointmentStore.saving"
-      :cancelling-id="cancellingId"
-      :show-student-name="isTeacher"
-    />
-
-    <Dialog
-      :open="appointmentPendingDeletionId !== null"
-      @update:open="closeDeleteDialog"
-    >
+    <Dialog :open="appointmentPendingDeletionId !== null" @update:open="closeDeleteDialog">
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Delete cancelled appointment?</DialogTitle>
+          <DialogTitle>Delete appointment?</DialogTitle>
           <DialogDescription>
-            This permanently removes
-            {{ pendingDeletion?.topic || 'this lesson' }} from your appointment history. This
-            action cannot be undone.
+            This permanently deletes the {{ pendingDeletion?.status }} appointment “{{
+              pendingDeletion?.topic || 'Lesson'
+            }}” from your history. This action cannot be undone.
           </DialogDescription>
         </DialogHeader>
         <p v-if="appointmentStore.error" role="alert" class="text-sm text-destructive">
@@ -234,7 +246,7 @@ onMounted(() => {
             variant="destructive"
             class="transition-smooth"
             :disabled="deletingId !== null"
-            @click="deleteCancelledAppointment"
+            @click="deleteHistoryAppointment"
           >
             {{ deletingId ? 'Deleting…' : 'Delete appointment' }}
           </Button>

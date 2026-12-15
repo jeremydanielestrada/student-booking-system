@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { Tables } from '@/types/database'
 import { useAuthStore } from '@/stores/auth'
+import { useProfileStore } from '@/stores/profile'
 import { supabase } from '@/lib/supabase'
 
 export type Appointment = Pick<
@@ -187,14 +188,21 @@ export const useAppointmentStore = defineStore('appointments', () => {
     }
   }
 
-  async function deleteCancelled(appointmentId: string): Promise<boolean> {
+  async function deleteAppointment(appointmentId: string): Promise<boolean> {
     error.value = null
     saving.value = true
 
     try {
       const userId = useAuthStore().session?.user.id
       if (!userId) {
-        error.value = 'Sign in before deleting a cancelled appointment.'
+        error.value = 'Sign in before deleting an appointment.'
+        return false
+      }
+
+      const profileStore = useProfileStore()
+      if (!profileStore.profile) await profileStore.fetchMine()
+      if (profileStore.profile?.role !== 'teacher') {
+        error.value = 'Only teachers can delete appointments.'
         return false
       }
 
@@ -202,7 +210,7 @@ export const useAppointmentStore = defineStore('appointments', () => {
         .from('appointments')
         .delete()
         .eq('id', appointmentId)
-        .eq('status', 'cancelled')
+        .in('status', ['cancelled', 'completed'])
         .select('id')
         .maybeSingle()
 
@@ -212,7 +220,8 @@ export const useAppointmentStore = defineStore('appointments', () => {
       }
 
       if (!data) {
-        error.value = 'This cancelled appointment can no longer be deleted. Refresh and try again.'
+        error.value =
+          'Only cancelled or completed appointments can be deleted. Refresh and try again.'
         return false
       }
 
@@ -225,9 +234,7 @@ export const useAppointmentStore = defineStore('appointments', () => {
       return true
     } catch (caughtError: unknown) {
       error.value =
-        caughtError instanceof Error
-          ? caughtError.message
-          : 'Unable to delete this cancelled appointment.'
+        caughtError instanceof Error ? caughtError.message : 'Unable to delete this appointment.'
       return false
     } finally {
       saving.value = false
@@ -325,7 +332,7 @@ export const useAppointmentStore = defineStore('appointments', () => {
     updateForTeacher,
     book,
     cancel,
-    deleteCancelled,
+    deleteAppointment,
     clearError,
   }
 })

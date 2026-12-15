@@ -88,16 +88,16 @@ function closeDeleteDialog(open: boolean): void {
   }
 }
 
-async function deleteCancelledAppointment(): Promise<void> {
+async function deleteHistoryAppointment(): Promise<void> {
   const appointmentId = appointmentPendingDeletionId.value
   if (!appointmentId) return
 
   deletingId.value = appointmentId
-  if (await appointmentStore.deleteCancelled(appointmentId)) {
+  if (await appointmentStore.deleteAppointment(appointmentId)) {
     appointmentPendingDeletionId.value = null
-    toast.success('Cancelled appointment deleted.')
+    toast.success('Appointment deleted.')
   } else {
-    toast.error(appointmentStore.error || 'Unable to delete this cancelled appointment.')
+    toast.error(appointmentStore.error || 'Unable to delete this appointment.')
   }
   deletingId.value = null
 }
@@ -178,17 +178,14 @@ async function refresh(): Promise<void> {
       Retry
     </Button>
 
-    <Dialog
-      :open="appointmentPendingDeletionId !== null"
-      @update:open="closeDeleteDialog"
-    >
+    <Dialog :open="appointmentPendingDeletionId !== null" @update:open="closeDeleteDialog">
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Delete cancelled appointment?</DialogTitle>
+          <DialogTitle>Delete appointment?</DialogTitle>
           <DialogDescription>
-            This permanently removes
-            {{ pendingDeletion?.topic || 'this lesson' }} from appointment management. This
-            action cannot be undone.
+            This permanently deletes the {{ pendingDeletion?.status }} appointment “{{
+              pendingDeletion?.topic || 'Lesson'
+            }}” from appointment management. This action cannot be undone.
           </DialogDescription>
         </DialogHeader>
         <p v-if="appointmentStore.error" role="alert" class="text-sm text-destructive">
@@ -209,7 +206,7 @@ async function refresh(): Promise<void> {
             variant="destructive"
             class="transition-smooth"
             :disabled="deletingId !== null"
-            @click="deleteCancelledAppointment"
+            @click="deleteHistoryAppointment"
           >
             {{ deletingId ? 'Deleting…' : 'Delete appointment' }}
           </Button>

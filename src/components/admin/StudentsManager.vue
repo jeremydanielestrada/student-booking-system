@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useStudentsStore } from '@/stores/students'
 
+const PAGE_SIZE = 10
 const studentsStore = useStudentsStore()
 const search = ref('')
+const currentPage = ref(1)
 
 const filteredStudents = computed(() => {
   const query = search.value.trim().toLocaleLowerCase()
@@ -18,6 +19,25 @@ const filteredStudents = computed(() => {
   return studentsStore.students.filter((student) =>
     [student.full_name, student.email].some((value) => value?.toLocaleLowerCase().includes(query)),
   )
+})
+const pageCount = computed(() => Math.max(1, Math.ceil(filteredStudents.value.length / PAGE_SIZE)))
+const paginatedStudents = computed(() => {
+  const start = (currentPage.value - 1) * PAGE_SIZE
+  return filteredStudents.value.slice(start, start + PAGE_SIZE)
+})
+const firstVisibleStudent = computed(() =>
+  filteredStudents.value.length === 0 ? 0 : (currentPage.value - 1) * PAGE_SIZE + 1,
+)
+const lastVisibleStudent = computed(() =>
+  Math.min(currentPage.value * PAGE_SIZE, filteredStudents.value.length),
+)
+
+watch(search, () => {
+  currentPage.value = 1
+})
+
+watch(pageCount, (count) => {
+  if (currentPage.value > count) currentPage.value = count
 })
 
 function formatJoinDate(value: string): string {
@@ -65,46 +85,95 @@ onMounted(() => {
     </Button>
 
     <div v-if="studentsStore.listLoading" role="status" aria-label="Loading students">
-      <Skeleton class="h-24 w-full" />
-      <Skeleton class="mt-3 h-24 w-full" />
+      <Skeleton v-for="row in 5" :key="row" class="mb-2 h-12 w-full last:mb-0" />
     </div>
-    <p v-else-if="!studentsStore.listError && studentsStore.students.length === 0" class="py-8 text-center text-sm text-muted-foreground">
+    <p
+      v-else-if="!studentsStore.listError && studentsStore.students.length === 0"
+      class="py-8 text-center text-sm text-muted-foreground"
+    >
       No students have registered yet.
     </p>
-    <p v-else-if="!studentsStore.listError && filteredStudents.length === 0" class="py-8 text-center text-sm text-muted-foreground">
+    <p
+      v-else-if="!studentsStore.listError && filteredStudents.length === 0"
+      class="py-8 text-center text-sm text-muted-foreground"
+    >
       No students match your search.
     </p>
     <div v-else-if="!studentsStore.listError" class="space-y-3">
-      <p class="text-sm text-muted-foreground">
-        {{ filteredStudents.length }} {{ filteredStudents.length === 1 ? 'student' : 'students' }}
-      </p>
-      <Card
-        v-for="student in filteredStudents"
-        :key="student.id"
-        class="border-border/70 bg-card shadow-sm transition-smooth hover:border-primary/40"
-      >
-        <CardContent class="py-4">
-          <RouterLink
-            :to="{ name: 'teacher-student-detail', params: { studentId: student.id } }"
-            class="block rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      <div class="overflow-x-auto rounded-lg border border-border bg-card">
+        <table class="w-full min-w-[42rem] text-left text-sm">
+          <caption class="sr-only">
+            Registered students and their booking counts
+          </caption>
+          <thead
+            class="border-b border-border bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground"
           >
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div class="min-w-0">
-                <p class="truncate font-medium text-foreground">
+            <tr>
+              <th scope="col" class="px-4 py-3 font-medium">Student</th>
+              <th scope="col" class="px-4 py-3 font-medium">Email</th>
+              <th scope="col" class="px-4 py-3 font-medium">Joined</th>
+              <th scope="col" class="px-4 py-3 text-right font-medium">Bookings</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            <tr
+              v-for="student in paginatedStudents"
+              :key="student.id"
+              class="transition-smooth hover:bg-accent/50"
+            >
+              <th scope="row" class="px-4 py-3 font-medium text-foreground">
+                <RouterLink
+                  :to="{ name: 'teacher-student-detail', params: { studentId: student.id } }"
+                  class="rounded-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
                   {{ student.full_name || 'Unnamed student' }}
-                </p>
-                <p class="truncate text-sm text-muted-foreground">
-                  {{ student.email || 'No email address' }}
-                </p>
-              </div>
-              <div class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
-                <p>Joined {{ formatJoinDate(student.created_at) }}</p>
-                <p>{{ student.bookingCount }} {{ student.bookingCount === 1 ? 'booking' : 'bookings' }}</p>
-              </div>
-            </div>
-          </RouterLink>
-        </CardContent>
-      </Card>
+                </RouterLink>
+              </th>
+              <td class="px-4 py-3 text-muted-foreground">
+                {{ student.email || 'No email address' }}
+              </td>
+              <td class="px-4 py-3 text-muted-foreground">
+                {{ formatJoinDate(student.created_at) }}
+              </td>
+              <td class="px-4 py-3 text-right text-muted-foreground">
+                {{ student.bookingCount }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p class="text-sm text-muted-foreground">
+          Showing {{ firstVisibleStudent }}–{{ lastVisibleStudent }} of
+          {{ filteredStudents.length }} students
+        </p>
+        <div class="flex items-center justify-between gap-3 sm:justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            class="transition-smooth"
+            :disabled="currentPage === 1"
+            @click="currentPage -= 1"
+          >
+            Previous
+          </Button>
+          <span class="text-sm text-muted-foreground" aria-live="polite">
+            Page {{ currentPage }} of {{ pageCount }}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            class="transition-smooth"
+            :disabled="currentPage === pageCount"
+            @click="currentPage += 1"
+          >
+            Next
+          </Button>
+        </div>
+      </div>
     </div>
   </div>
 </template>

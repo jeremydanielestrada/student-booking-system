@@ -6,10 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import AppointmentStatusBadge from '@/components/appointments/AppointmentStatusBadge.vue'
-import type {
-  TeacherAppointment,
-  TeacherAppointmentUpdate,
-} from '@/stores/appointments'
+import type { TeacherAppointment, TeacherAppointmentUpdate } from '@/stores/appointments'
 
 const props = defineProps<{
   appointment: TeacherAppointment
@@ -60,7 +57,9 @@ function update(status?: TeacherAppointmentUpdate['status']): void {
       }
     } catch (caughtError: unknown) {
       validationError.value =
-        caughtError instanceof Error ? 'Enter a valid meeting URL.' : 'Unable to validate the meeting URL.'
+        caughtError instanceof Error
+          ? 'Enter a valid meeting URL.'
+          : 'Unable to validate the meeting URL.'
       return
     }
   }
@@ -156,7 +155,7 @@ function update(status?: TeacherAppointmentUpdate['status']): void {
             Complete
           </Button>
           <Button
-            v-if="appointment.status === 'cancelled'"
+            v-if="appointment.status === 'cancelled' || appointment.status === 'completed'"
             type="button"
             variant="destructive"
             class="transition-smooth"

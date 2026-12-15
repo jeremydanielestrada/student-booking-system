@@ -43,7 +43,7 @@ function getDayAriaLabel(date: DateValue): string {
       </p>
       <TooltipProvider>
         <Calendar
-          class="p-1 min-[360px]:p-2 sm:p-3"
+          class="p-1 min-[360px]:p-2 sm:w-full sm:p-3"
           :model-value="date"
           :placeholder="placeholder"
           :min-value="minimumDate"
