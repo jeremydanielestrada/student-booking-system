@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { Loader2Icon } from '@lucide/vue'
+import { Eye, EyeOff, Loader2Icon } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -34,6 +34,8 @@ const email = ref('')
 const fullName = ref('')
 const password = ref('')
 const confirmPassword = ref('')
+const passwordVisible = ref(false)
+const confirmPasswordVisible = ref(false)
 const validationError = ref<string | null>(null)
 
 watch([fullName, email, password, confirmPassword], () => {
@@ -120,30 +122,62 @@ function submitForm(): void {
           <div class="flex items-center justify-between gap-3">
             <Label for="password">Password</Label>
           </div>
-          <Input
-            id="password"
-            v-model="password"
-            type="password"
-            :autocomplete="props.mode === 'login' ? 'current-password' : 'new-password'"
-            :placeholder="props.mode === 'login' ? 'Enter your password' : 'Create a password'"
-            required
-            :disabled="props.loading"
-            class="transition-smooth"
-          />
+          <div class="relative">
+            <Input
+              id="password"
+              v-model="password"
+              :type="passwordVisible ? 'text' : 'password'"
+              :autocomplete="props.mode === 'login' ? 'current-password' : 'new-password'"
+              :placeholder="props.mode === 'login' ? 'Enter your password' : 'Create a password'"
+              required
+              :disabled="props.loading"
+              class="pr-10 transition-smooth"
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              class="absolute right-0 top-0 transition-smooth"
+              :aria-label="passwordVisible ? 'Hide password' : 'Show password'"
+              :aria-pressed="passwordVisible"
+              :disabled="props.loading"
+              @click="passwordVisible = !passwordVisible"
+            >
+              <EyeOff v-if="passwordVisible" class="size-4" aria-hidden="true" />
+              <Eye v-else class="size-4" aria-hidden="true" />
+            </Button>
+          </div>
         </div>
 
         <div v-if="props.mode === 'signup'" class="space-y-2">
           <Label for="confirm-password">Confirm password</Label>
-          <Input
-            id="confirm-password"
-            v-model="confirmPassword"
-            type="password"
-            autocomplete="new-password"
-            placeholder="Re-enter your password"
-            required
-            :disabled="props.loading"
-            class="transition-smooth"
-          />
+          <div class="relative">
+            <Input
+              id="confirm-password"
+              v-model="confirmPassword"
+              :type="confirmPasswordVisible ? 'text' : 'password'"
+              autocomplete="new-password"
+              placeholder="Re-enter your password"
+              required
+              :disabled="props.loading"
+              class="pr-10 transition-smooth"
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              class="absolute right-0 top-0 transition-smooth"
+              :aria-label="
+                confirmPasswordVisible ? 'Hide confirm password' : 'Show confirm password'
+              "
+              :aria-pressed="confirmPasswordVisible"
+              :disabled="props.loading"
+              @click="confirmPasswordVisible = !confirmPasswordVisible"
+            >
+              <EyeOff v-if="confirmPasswordVisible" class="size-4" aria-hidden="true" />
+              <Eye v-else class="size-4" aria-hidden="true" />
+            </Button>
+          </div>
         </div>
 
         <p v-if="validationError" role="alert" class="text-sm text-destructive">
