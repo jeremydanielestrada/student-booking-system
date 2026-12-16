@@ -96,6 +96,18 @@ const router = createRouter({
       // which is lazy-loaded when the route is visited.
       component: () => import('../views/AboutView.vue'),
     },
+    {
+      path: '/403',
+      name: 'forbidden',
+      component: () => import('../views/ForbiddenView.vue'),
+      meta: { title: 'Access denied' },
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('../views/NotFoundView.vue'),
+      meta: { title: 'Page not found' },
+    },
   ],
   scrollBehavior(to) {
     if (to.hash) {
@@ -117,7 +129,7 @@ router.beforeEach(async (to) => {
   if (to.meta.requiresTeacher) {
     const profileStore = useProfileStore()
     if (!profileStore.profile) await profileStore.fetchMine()
-    if (profileStore.profile?.role !== 'teacher') return { name: 'dashboard' }
+    if (profileStore.profile?.role !== 'teacher') return { name: 'forbidden' }
   }
 
   if ((to.name === 'login' || to.name === 'signup') && authStore.session) {
